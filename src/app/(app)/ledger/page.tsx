@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/hisab/page-skeleton";
+
 import { AddContactButton } from "@/components/hisab/add-contact";
 import { PageHeader } from "@/components/hisab/bits";
 import { LedgerList } from "@/components/hisab/ledger-list";
@@ -9,7 +11,15 @@ import { formatMoney } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Ledger" };
 
-export default async function LedgerPage() {
+export default function LedgerPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <LedgerContent />
+    </Suspense>
+  );
+}
+
+async function LedgerContent() {
   const [contacts, totals, today] = await Promise.all([getContactsWithBalances(), getLedgerTotals(), getToday()]);
 
   return (

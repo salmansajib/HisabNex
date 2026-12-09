@@ -202,7 +202,7 @@ hisabnex/
 │  ├─ actions/               # Server Actions (ledger, expenses, contacts)
 │  └─ types/database.ts      # generated Supabase types
 ├─ src/proxy.ts            # auth session refresh + route guard (Next 16 name for middleware)
-└─ .env.local                # NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
+└─ .env.local                # NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ```
 
 ### Routes

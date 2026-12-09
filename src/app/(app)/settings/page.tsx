@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Database, Tags, Users } from "lucide-react";
+import { Tags, Users } from "lucide-react";
+import { Suspense } from "react";
+
+import { PageSkeleton } from "@/components/hisab/page-skeleton";
+
+import { AccountCard, AccountCardSkeleton } from "@/components/auth/account-card";
 
 import { PageHeader } from "@/components/hisab/bits";
 import { CategoryManager } from "@/components/hisab/category-manager";
@@ -9,7 +14,15 @@ import { getCategories, getContactsWithBalances, getExpenses } from "@/lib/data"
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SettingsContent />
+    </Suspense>
+  );
+}
+
+async function SettingsContent() {
   const [categories, contacts, expenses] = await Promise.all([getCategories(), getContactsWithBalances(), getExpenses()]);
   const usage = (id: string) => {
     const used = expenses.filter((e) => e.category_id === id);
@@ -23,6 +36,13 @@ export default async function SettingsPage() {
       {/* Wide screens: preferences on the left, the (long) contact list on the right. */}
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
+          <section className="glass-card flex flex-col gap-3 rounded-3xl p-5">
+            <h2 className="text-sm font-bold">Account</h2>
+            <Suspense fallback={<AccountCardSkeleton />}>
+              <AccountCard />
+            </Suspense>
+          </section>
+
           <section className="glass flex flex-col gap-3 rounded-[28px] p-5">
             <h2 className="text-sm font-bold">Appearance</h2>
             <ThemeToggle />
@@ -42,17 +62,6 @@ export default async function SettingsPage() {
               </span>
               <span className="-mt-1.5 text-xs text-muted-foreground">Tap one to rename, recolor or delete it.</span>
               <CategoryManager categories={categories.map(({ id, name, color }) => ({ id, name, color, ...usage(id) }))} />
-            </div>
-          </section>
-
-          <section className="glass-card flex items-start gap-3 rounded-3xl p-5">
-            <Database className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-            <div className="flex flex-col gap-1">
-              <h2 className="text-sm font-bold">Demo mode</h2>
-              <p className="text-[13px] text-muted-foreground">
-                You’re seeing sample data. Changes are kept until the server restarts, then everything resets until
-                Supabase is connected.
-              </p>
             </div>
           </section>
         </div>

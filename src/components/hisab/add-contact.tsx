@@ -149,7 +149,6 @@ export function AddContactButton() {
   const added = (c: NewContact) => {
     setOpen(false);
     toast.success(`Added “${c.name}”`, {
-      description: "Demo mode: kept until the server restarts.",
       action: { label: "Open", onClick: () => router.push(`/ledger/${c.id}`) },
     });
   };

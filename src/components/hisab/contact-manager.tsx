@@ -59,7 +59,7 @@ export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
                 contact={c}
                 onAdded={(saved) => {
                   setEditing(null);
-                  toast.success(`Saved “${saved.name}”`, { description: "Demo mode: kept until the server restarts." });
+                  toast.success(`Saved “${saved.name}”`);
                 }}
                 onCancel={() => setEditing(null)}
               />
@@ -104,7 +104,7 @@ export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
         <AddContactForm
           onAdded={(c) => {
             setAdding(false);
-            toast.success(`Added “${c.name}”`, { description: "Demo mode: kept until the server restarts." });
+            toast.success(`Added “${c.name}”`);
           }}
           onCancel={() => setAdding(false)}
         />

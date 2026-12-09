@@ -54,7 +54,7 @@ Fill these in `.env.local` from **Supabase → Project Settings → API**:
 | Variable                        | Description |
 |---------------------------------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL`      | Your Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon (public) key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Your Supabase publishable key (`sb_publishable_…`) |
 
 If you leave the placeholder values in place, the auth proxy is skipped and the app runs without a login.
 

@@ -1,25 +1,24 @@
 /**
  * The app's data layer. Screens call only these functions.
- * Today they read dummy data; later each body becomes a Supabase query
- * (e.g. `contact_balances` view, `ledger_entries`, `expenses`) with the same return shape.
+ * Every read and write goes through Supabase as the signed-in user, so row-level
+ * security keeps each user to their own rows. Reads use the session cookie: with
+ * Cache Components, render them behind a <Suspense> boundary.
  */
 import "server-only";
 
+import { io } from "next/cache";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+
+import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/types/database";
 import type { EntryInput } from "@/lib/validations/entry";
 
-import {
-  categories,
-  contacts,
-  expenses,
-  ledgerEntries,
-  MOCK_TODAY,
-  type Contact,
-  type Expense,
-  type ExpenseCategory,
-  type LedgerEntry,
-} from "./mock";
-
-export type { Contact, Expense, ExpenseCategory, LedgerEntry };
+type Tables = Database["public"]["Tables"];
+export type Contact = Tables["contacts"]["Row"];
+export type LedgerEntry = Tables["ledger_entries"]["Row"];
+export type ExpenseCategory = Tables["expense_categories"]["Row"];
+export type Expense = Tables["expenses"]["Row"];
 
 export type ExpenseWithCategory = Expense & {
   category: ExpenseCategory | null;
@@ -52,18 +51,75 @@ export type ActivityItem =
   | { kind: "ledger"; date: string; entry: LedgerEntryView; contact: Contact }
   | { kind: "expense"; date: string; expense: ExpenseWithCategory };
 
+/** The user's calendar day, in Bangladesh time (the app works in BDT). */
 export async function getToday() {
-  return MOCK_TODAY;
+  await io();
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 }
+
+// ── Loading ──────────────────────────────────────────────────────────────────
+
+type Snapshot = {
+  contacts: Contact[];
+  ledgerEntries: LedgerEntry[];
+  expenses: Expense[];
+  categories: ExpenseCategory[];
+};
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+const PAGE = 1000; // Supabase returns at most 1000 rows per request by default.
+
+/** Every row of a table the user can see, a page at a time. */
+async function all<T>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+/** numeric(14,2) columns can arrive as strings; the app works in numbers. */
+const num = <T extends { amount: number }>(r: T): T => ({ ...r, amount: Number(r.amount) });
+
+/**
+ * All of the signed-in user's rows, loaded once per request and shared by every
+ * getter below. A personal ledger is small, so the screens' sums and joins stay
+ * in TypeScript rather than in SQL.
+ */
+const load = cache(async (): Promise<Snapshot & { supabase: Client }> => {
+  // Request-time only: the session check compares the token's expiry with the clock.
+  await io();
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) redirect("/login");
+
+  const [contacts, ledgerEntries, expenses, categories] = await Promise.all([
+    all<Contact>((a, b) => supabase.from("contacts").select("*").order("created_at").order("id").range(a, b)),
+    all<LedgerEntry>((a, b) => supabase.from("ledger_entries").select("*").order("created_at").order("id").range(a, b)),
+    all<Expense>((a, b) => supabase.from("expenses").select("*").order("created_at").order("id").range(a, b)),
+    all<ExpenseCategory>((a, b) => supabase.from("expense_categories").select("*").order("created_at").order("name").order("id").range(a, b)),
+  ]);
+  // The default categories share one created_at, so they come back A–Z; keep "Other" last.
+  categories.sort((x, y) => Number(isFallback(x)) - Number(isFallback(y)));
+  return {
+    supabase,
+    contacts,
+    ledgerEntries: ledgerEntries.map(num),
+    expenses: expenses.map(num),
+    categories,
+  };
+});
 
 const signed = (e: LedgerEntry) => (e.type === "gave" ? e.amount : -e.amount);
 
-const withCategory = (e: Expense): ExpenseWithCategory => {
-  const entry = e.ledger_entry_id ? ledgerEntries.find((l) => l.id === e.ledger_entry_id) : undefined;
+const withCategory = (s: Snapshot) => (e: Expense): ExpenseWithCategory => {
+  const entry = e.ledger_entry_id ? s.ledgerEntries.find((l) => l.id === e.ledger_entry_id) : undefined;
   return {
     ...e,
-    category: categories.find((c) => c.id === e.category_id) ?? null,
-    creditFrom: (entry && contacts.find((c) => c.id === entry.contact_id)) ?? null,
+    category: s.categories.find((c) => c.id === e.category_id) ?? null,
+    creditFrom: (entry && s.contacts.find((c) => c.id === entry.contact_id)) ?? null,
   };
 };
 
@@ -74,25 +130,28 @@ const added = (a: { created_at: string }, b: { created_at: string }) => Date.par
 const chronological = (a: LedgerEntry, b: LedgerEntry) =>
   a.entry_date.localeCompare(b.entry_date) || added(a, b) || a.id.localeCompare(b.id);
 
-const withPurchase = (e: LedgerEntry): LedgerEntryView => {
-  const bought = expenses.find((x) => x.ledger_entry_id === e.id);
-  const balanceBefore = ledgerEntries
+const withPurchase = (s: Snapshot) => (e: LedgerEntry): LedgerEntryView => {
+  const bought = s.expenses.find((x) => x.ledger_entry_id === e.id);
+  const balanceBefore = s.ledgerEntries
     .filter((x) => x.contact_id === e.contact_id && chronological(x, e) < 0)
     .reduce((sum, x) => sum + signed(x), 0);
-  return { ...e, purchase: bought ? withCategory(bought) : null, balanceBefore };
+  return { ...e, purchase: bought ? withCategory(s)(bought) : null, balanceBefore };
 };
 type Sortable = { date: string; created_at: string; id: string };
 const byDateDesc = (a: Sortable, b: Sortable) =>
   b.date.localeCompare(a.date) || added(b, a) || b.id.localeCompare(a.id);
 
+// ── Reads ────────────────────────────────────────────────────────────────────
+
 export async function getContactsWithBalances(): Promise<ContactWithBalance[]> {
-  return contacts
+  const s = await load();
+  return s.contacts
     .filter((c) => !c.archived)
     .map((c) => {
-      const entries = ledgerEntries
+      const entries = s.ledgerEntries
         .filter((e) => e.contact_id === c.id)
         .sort(chronological)
-        .map(withPurchase);
+        .map(withPurchase(s));
       return {
         ...c,
         balance: entries.reduce((sum, e) => sum + signed(e), 0),
@@ -101,7 +160,11 @@ export async function getContactsWithBalances(): Promise<ContactWithBalance[]> {
         purchaseCount: entries.filter((e) => e.purchase).length,
       };
     })
-    .sort((a, b) => (b.lastEntry?.entry_date ?? "").localeCompare(a.lastEntry?.entry_date ?? ""));
+    // Most recent activity first; contacts with no entries yet, newest first.
+    .sort(
+      (a, b) =>
+        (b.lastEntry?.entry_date ?? "").localeCompare(a.lastEntry?.entry_date ?? "") || added(b, a),
+    );
 }
 
 export async function getLedgerTotals() {
@@ -116,10 +179,6 @@ export async function getLedgerTotals() {
   };
 }
 
-export async function getContactIds() {
-  return contacts.map((c) => c.id);
-}
-
 export async function getContact(id: string) {
   const list = await getContactsWithBalances();
   return list.find((c) => c.id === id) ?? null;
@@ -127,147 +186,17 @@ export async function getContact(id: string) {
 
 /** Newest first, each row carrying the balance right after it. */
 export async function getStatement(contactId: string): Promise<StatementRow[]> {
+  const s = await load();
   let running = 0;
-  return ledgerEntries
+  return s.ledgerEntries
     .filter((e) => e.contact_id === contactId)
     .sort(chronological)
-    .map((e) => ({ ...withPurchase(e), runningBalance: (running += signed(e)) }))
+    .map((e) => ({ ...withPurchase(s)(e), runningBalance: (running += signed(e)) }))
     .reverse();
 }
 
-/**
- * Adds a shop or person. Names must be unique among active contacts, so the
- * pickers never show two chips with the same name.
- * Demo mode: kept in memory until the server restarts.
- */
-export async function createContact(input: {
-  name: string;
-  phone?: string;
-  note?: string;
-}): Promise<{ ok: true; contact: Contact } | { ok: false; error: string }> {
-  const name = input.name.trim();
-  const taken = contacts.find((c) => !c.archived && c.name.toLowerCase() === name.toLowerCase());
-  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
-
-  const contact: Contact = {
-    id: crypto.randomUUID(),
-    user_id: contacts[0]?.user_id ?? "",
-    name,
-    phone: input.phone ?? null,
-    note: input.note ?? null,
-    archived: false,
-    created_at: new Date().toISOString(),
-  };
-  contacts.push(contact);
-  return { ok: true, contact };
-}
-
-/** Edits a contact's name, phone or note. Same unique-name rule as `createContact`. */
-export async function updateContact(
-  id: string,
-  input: { name: string; phone?: string; note?: string },
-): Promise<{ ok: true; contact: Contact } | { ok: false; error: string }> {
-  const contact = contacts.find((c) => c.id === id);
-  if (!contact) return { ok: false, error: "That contact no longer exists" };
-
-  const name = input.name.trim();
-  const taken = contacts.find((c) => c.id !== id && !c.archived && c.name.toLowerCase() === name.toLowerCase());
-  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
-
-  Object.assign(contact, { name, phone: input.phone ?? null, note: input.note ?? null });
-  return { ok: true, contact };
-}
-
-/**
- * Deletes a contact with all its ledger entries and the credit purchases linked
- * to them, as the table's `on delete cascade` will. Demo mode: in memory only.
- */
-export async function deleteContact(id: string): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
-  const index = contacts.findIndex((c) => c.id === id);
-  if (index === -1) return { ok: false, error: "That contact no longer exists" };
-
-  const entryIds = new Set(ledgerEntries.filter((e) => e.contact_id === id).map((e) => e.id));
-  const keep = <T,>(list: T[], ok: (x: T) => boolean) => list.splice(0, list.length, ...list.filter(ok));
-  keep(expenses, (x) => !x.ledger_entry_id || !entryIds.has(x.ledger_entry_id));
-  keep(ledgerEntries, (e) => !entryIds.has(e.id));
-  const [removed] = contacts.splice(index, 1);
-  return { ok: true, name: removed.name };
-}
-
 export async function getCategories() {
-  return categories;
-}
-
-/**
- * Adds a category. Names are unique per user (case-insensitive here; the table's
- * `unique (user_id, name)` will enforce it once this is a Supabase insert).
- * Demo mode: kept in memory until the server restarts.
- */
-export async function createCategory(input: {
-  name: string;
-  color: string;
-}): Promise<{ ok: true; category: ExpenseCategory } | { ok: false; error: string }> {
-  const name = input.name.trim();
-  const taken = categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
-  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
-
-  const category: ExpenseCategory = {
-    id: crypto.randomUUID(),
-    user_id: categories[0]?.user_id ?? "",
-    name,
-    color: input.color,
-    icon: null,
-    created_at: new Date().toISOString(),
-  };
-  // Keep "Other" last.
-  const other = categories.findIndex((c) => c.id === "other");
-  categories.splice(other === -1 ? categories.length : other, 0, category);
-  return { ok: true, category };
-}
-
-/** "Other" is the fallback: deleted categories' expenses move there, so it can't be deleted itself. */
-export const FALLBACK_CATEGORY = "Other";
-const isFallback = (c: { name: string }) => c.name.toLowerCase() === FALLBACK_CATEGORY.toLowerCase();
-
-/** Renames or recolors a category. "Other" keeps its name. */
-export async function updateCategory(
-  id: string,
-  input: { name: string; color: string },
-): Promise<{ ok: true; category: ExpenseCategory } | { ok: false; error: string }> {
-  const category = categories.find((c) => c.id === id);
-  if (!category) return { ok: false, error: "That category no longer exists" };
-
-  const name = input.name.trim();
-  if (isFallback(category) && !isFallback({ name })) return { ok: false, error: `“${FALLBACK_CATEGORY}” can’t be renamed` };
-  const taken = categories.find((c) => c.id !== id && c.name.toLowerCase() === name.toLowerCase());
-  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
-
-  Object.assign(category, { name, color: input.color });
-  return { ok: true, category };
-}
-
-/**
- * Deletes a category and moves its expenses to "Other", so monthly totals and
- * the category breakdown still add up. With Supabase this is one RPC that
- * reassigns, then deletes (the FK alone would only set `category_id` to null).
- */
-export async function deleteCategory(
-  id: string,
-): Promise<{ ok: true; name: string; moved: number } | { ok: false; error: string }> {
-  const index = categories.findIndex((c) => c.id === id);
-  if (index === -1) return { ok: false, error: "That category no longer exists" };
-  if (isFallback(categories[index])) return { ok: false, error: `“${FALLBACK_CATEGORY}” can’t be deleted` };
-
-  const other = categories.find(isFallback);
-  let moved = 0;
-  for (const e of expenses) {
-    if (e.category_id === id) {
-      e.category_id = other?.id ?? null;
-      moved++;
-    }
-  }
-  const [removed] = categories.splice(index, 1);
-  return { ok: true, name: removed.name, moved };
+  return (await load()).categories;
 }
 
 /**
@@ -275,18 +204,20 @@ export async function deleteCategory(
  * on the day bought). The Expenses screen filters by month on the client.
  */
 export async function getExpenses(): Promise<ExpenseWithCategory[]> {
-  return expenses
-    .map(withCategory)
+  const s = await load();
+  return s.expenses
+    .map(withCategory(s))
     .sort((a, b) => byDateDesc({ ...a, date: a.expense_date }, { ...b, date: b.expense_date }));
 }
 
 /** month: "2026-12" */
 export async function getCategoryTotals(month: string): Promise<CategoryTotal[]> {
-  const inMonth = expenses.filter((e) => e.expense_date.startsWith(month));
-  const total = inMonth.reduce((s, e) => s + e.amount, 0);
-  return categories
+  const s = await load();
+  const inMonth = s.expenses.filter((e) => e.expense_date.startsWith(month));
+  const total = inMonth.reduce((sum, e) => sum + e.amount, 0);
+  return s.categories
     .map((category) => {
-      const sum = inMonth.filter((e) => e.category_id === category.id).reduce((s, e) => s + e.amount, 0);
+      const sum = inMonth.filter((e) => e.category_id === category.id).reduce((t, e) => t + e.amount, 0);
       return { category, total: sum, share: total ? sum / total : 0 };
     })
     .filter((c) => c.total > 0)
@@ -294,17 +225,16 @@ export async function getCategoryTotals(month: string): Promise<CategoryTotal[]>
 }
 
 export async function getRecentActivity(limit = 6): Promise<ActivityItem[]> {
-  const ledger: ActivityItem[] = ledgerEntries.map((entry) => ({
-    kind: "ledger",
-    date: entry.entry_date,
-    entry: withPurchase(entry),
-    contact: contacts.find((c) => c.id === entry.contact_id)!,
-  }));
+  const s = await load();
+  const ledger: ActivityItem[] = s.ledgerEntries.flatMap((entry) => {
+    const contact = s.contacts.find((c) => c.id === entry.contact_id);
+    return contact ? [{ kind: "ledger" as const, date: entry.entry_date, entry: withPurchase(s)(entry), contact }] : [];
+  });
   // A credit purchase already shows as its ledger entry, so skip its expense twin.
-  const spend: ActivityItem[] = expenses.filter((e) => !e.ledger_entry_id).map((e) => ({
+  const spend: ActivityItem[] = s.expenses.filter((e) => !e.ledger_entry_id).map((e) => ({
     kind: "expense",
     date: e.expense_date,
-    expense: withCategory(e),
+    expense: withCategory(s)(e),
   }));
   const row = (a: ActivityItem) => (a.kind === "ledger" ? a.entry : a.expense);
   return [...ledger, ...spend]
@@ -312,25 +242,156 @@ export async function getRecentActivity(limit = 6): Promise<ActivityItem[]> {
     .slice(0, limit);
 }
 
+// ── Writes ───────────────────────────────────────────────────────────────────
+
+type Failure = { ok: false; error: string };
+type Result = { ok: true } | Failure;
+
+/** Turns a Supabase error into something a person can act on. Details go to the server log. */
+function failed(error: { code?: string; message: string }, what: string): Failure {
+  console.error(`[data] ${what}:`, error.code, error.message);
+  if (error.code === "23505") return { ok: false, error: "You already have one with that name" };
+  return { ok: false, error: `Couldn’t ${what}. Check your connection and try again.` };
+}
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const orNull = (v?: string) => (v ? v : null);
+
+/**
+ * Adds a shop or person. Names must be unique among active contacts, so the
+ * pickers never show two chips with the same name.
+ */
+export async function createContact(input: {
+  name: string;
+  phone?: string;
+  note?: string;
+}): Promise<{ ok: true; contact: Contact } | Failure> {
+  const { supabase, contacts } = await load();
+  const name = input.name.trim();
+  const taken = contacts.find((c) => !c.archived && sameName(c.name, name));
+  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
+
+  const { data, error } = await supabase
+    .from("contacts")
+    .insert({ name, phone: orNull(input.phone), note: orNull(input.note) })
+    .select()
+    .single();
+  if (error) return failed(error, "add the contact");
+  return { ok: true, contact: data };
+}
+
+/** Edits a contact's name, phone or note. Same unique-name rule as `createContact`. */
+export async function updateContact(
+  id: string,
+  input: { name: string; phone?: string; note?: string },
+): Promise<{ ok: true; contact: Contact } | Failure> {
+  const { supabase, contacts } = await load();
+  if (!contacts.some((c) => c.id === id)) return { ok: false, error: "That contact no longer exists" };
+
+  const name = input.name.trim();
+  const taken = contacts.find((c) => c.id !== id && !c.archived && sameName(c.name, name));
+  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
+
+  const { data, error } = await supabase
+    .from("contacts")
+    .update({ name, phone: orNull(input.phone), note: orNull(input.note) })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) return failed(error, "save the contact");
+  return { ok: true, contact: data };
+}
+
+/**
+ * Deletes a contact. The database's `on delete cascade` removes its ledger
+ * entries and, through them, the credit purchases linked to them.
+ */
+export async function deleteContact(id: string): Promise<{ ok: true; name: string } | Failure> {
+  const { supabase } = await load();
+  const { data, error } = await supabase.from("contacts").delete().eq("id", id).select("name");
+  if (error) return failed(error, "delete the contact");
+  if (!data.length) return { ok: false, error: "That contact no longer exists" };
+  return { ok: true, name: data[0].name };
+}
+
+/** Adds a category. Names are unique per user, ignoring case. */
+export async function createCategory(input: {
+  name: string;
+  color: string;
+}): Promise<{ ok: true; category: ExpenseCategory } | Failure> {
+  const { supabase, categories } = await load();
+  const name = input.name.trim();
+  const taken = categories.find((c) => sameName(c.name, name));
+  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
+
+  const { data, error } = await supabase
+    .from("expense_categories")
+    .insert({ name, color: input.color })
+    .select()
+    .single();
+  if (error) return failed(error, "add the category");
+  return { ok: true, category: data };
+}
+
+/** "Other" is the fallback: deleted categories' expenses move there, so it can't be deleted itself. */
+export const FALLBACK_CATEGORY = "Other";
+const isFallback = (c: { name: string }) => sameName(c.name, FALLBACK_CATEGORY);
+
+/** Renames or recolors a category. "Other" keeps its name. */
+export async function updateCategory(
+  id: string,
+  input: { name: string; color: string },
+): Promise<{ ok: true; category: ExpenseCategory } | Failure> {
+  const { supabase, categories } = await load();
+  const category = categories.find((c) => c.id === id);
+  if (!category) return { ok: false, error: "That category no longer exists" };
+
+  const name = input.name.trim();
+  if (isFallback(category) && !isFallback({ name })) return { ok: false, error: `“${FALLBACK_CATEGORY}” can’t be renamed` };
+  const taken = categories.find((c) => c.id !== id && sameName(c.name, name));
+  if (taken) return { ok: false, error: `You already have “${taken.name}”` };
+
+  const { data, error } = await supabase
+    .from("expense_categories")
+    .update({ name, color: input.color })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) return failed(error, "save the category");
+  return { ok: true, category: data };
+}
+
+/**
+ * Deletes a category and moves its expenses to "Other" first, so monthly totals
+ * and the category breakdown still add up (the foreign key alone would only set
+ * `category_id` to null).
+ */
+export async function deleteCategory(id: string): Promise<{ ok: true; name: string; moved: number } | Failure> {
+  const { supabase, categories } = await load();
+  const category = categories.find((c) => c.id === id);
+  if (!category) return { ok: false, error: "That category no longer exists" };
+  if (isFallback(category)) return { ok: false, error: `“${FALLBACK_CATEGORY}” can’t be deleted` };
+
+  const other = categories.find(isFallback);
+  const { data: moved, error: moveError } = await supabase
+    .from("expenses")
+    .update({ category_id: other?.id ?? null })
+    .eq("category_id", id)
+    .select("id");
+  if (moveError) return failed(moveError, "move the category’s expenses");
+
+  const { error } = await supabase.from("expense_categories").delete().eq("id", id);
+  if (error) return failed(error, "delete the category");
+  return { ok: true, name: category.name, moved: moved.length };
+}
+
 // ── Entries: expenses, gave/got, and credit purchases ─────────────────────────
 
-type Result = { ok: true } | { ok: false; error: string };
-/**
- * created_at for a new row: now, but never before an existing row, so a new
- * entry always sorts as the latest of its day (the demo rows have made-up times).
- */
-const now = () => {
-  const latest = Math.max(0, ...[...ledgerEntries, ...expenses].map((r) => Date.parse(r.created_at)));
-  const t = Math.max(Date.now(), latest + 1);
-  return new Date(t).toISOString();
-};
-const noteOf = (note?: string) => (note ? note : null);
-
-function check(input: EntryInput): string | null {
-  if ("contactId" in input && !contacts.some((c) => c.id === input.contactId && !c.archived)) {
+function check(s: Snapshot, input: EntryInput): string | null {
+  if ("contactId" in input && !s.contacts.some((c) => c.id === input.contactId && !c.archived)) {
     return "That person no longer exists";
   }
-  if ("categoryId" in input && !categories.some((c) => c.id === input.categoryId)) {
+  if ("categoryId" in input && !s.categories.some((c) => c.id === input.categoryId)) {
     return "That category no longer exists";
   }
   return null;
@@ -340,14 +401,14 @@ function check(input: EntryInput): string | null {
  * Adds an entry, or edits one when `id` is given. The kind can't change on edit.
  * `id` is the expense id for "expense", and the ledger entry id for "gave",
  * "got" and "credit" (a credit purchase is its ledger entry plus the linked
- * expense, and both are updated together, as `add_credit_purchase` writes them).
- * Demo mode: kept in memory until the server restarts.
+ * expense; a new one is written in one go by the `add_credit_purchase` function).
  */
 export async function saveEntry(input: EntryInput, id?: string): Promise<Result> {
-  const invalid = check(input);
+  const s = await load();
+  const { supabase } = s;
+  const invalid = check(s, input);
   if (invalid) return { ok: false, error: invalid };
-  const user = contacts[0]?.user_id ?? "";
-  const note = noteOf(input.note);
+  const note = orNull(input.note);
 
   if (input.kind === "expense") {
     const fields = {
@@ -358,67 +419,67 @@ export async function saveEntry(input: EntryInput, id?: string): Promise<Result>
       note,
     };
     if (!id) {
-      expenses.push({ id: crypto.randomUUID(), user_id: user, ledger_entry_id: null, created_at: now(), ...fields });
-      return { ok: true };
+      const { error } = await supabase.from("expenses").insert(fields);
+      return error ? failed(error, "save the expense") : { ok: true };
     }
-    const expense = expenses.find((x) => x.id === id);
-    if (!expense || expense.ledger_entry_id) return { ok: false, error: "That expense no longer exists" };
-    Object.assign(expense, fields);
-    return { ok: true };
+    const { data, error } = await supabase
+      .from("expenses")
+      .update(fields)
+      .eq("id", id)
+      .is("ledger_entry_id", null)
+      .select("id");
+    if (error) return failed(error, "save the expense");
+    return data.length ? { ok: true } : { ok: false, error: "That expense no longer exists" };
   }
 
+  if (input.kind === "credit" && !id) {
+    const { error } = await supabase.rpc("add_credit_purchase", {
+      p_contact_id: input.contactId,
+      p_category_id: input.categoryId,
+      p_amount: input.amount,
+      p_date: input.date,
+      p_note: note,
+    });
+    return error ? failed(error, "save the purchase") : { ok: true };
+  }
+
+  // A credit purchase's ledger side is a 'got' entry: you owe the shop.
   const type = input.kind === "gave" ? "gave" : "got";
   const fields = { contact_id: input.contactId, type, amount: input.amount, entry_date: input.date, note } as const;
-  let entry: LedgerEntry | undefined;
   if (!id) {
-    entry = { id: crypto.randomUUID(), user_id: user, due_date: null, created_at: now(), ...fields };
-    ledgerEntries.push(entry);
-  } else {
-    entry = ledgerEntries.find((e) => e.id === id);
-    const linked = expenses.some((x) => x.ledger_entry_id === id);
-    if (!entry || linked !== (input.kind === "credit")) return { ok: false, error: "That entry no longer exists" };
-    Object.assign(entry, fields);
+    const { error } = await supabase.from("ledger_entries").insert(fields);
+    return error ? failed(error, "save the entry") : { ok: true };
   }
 
-  if (input.kind === "credit") {
-    const purchase = {
-      amount: input.amount,
-      category_id: input.categoryId,
-      expense_date: input.date,
-      note,
-    };
-    const existing = expenses.find((x) => x.ledger_entry_id === entry.id);
-    if (existing) Object.assign(existing, purchase);
-    else {
-      expenses.push({
-        id: crypto.randomUUID(),
-        user_id: user,
-        payment_method: "credit",
-        ledger_entry_id: entry.id,
-        created_at: entry.created_at,
-        ...purchase,
-      });
-    }
+  const linked = s.expenses.find((x) => x.ledger_entry_id === id);
+  if (!s.ledgerEntries.some((e) => e.id === id) || Boolean(linked) !== (input.kind === "credit")) {
+    return { ok: false, error: "That entry no longer exists" };
+  }
+  const { error } = await supabase.from("ledger_entries").update(fields).eq("id", id);
+  if (error) return failed(error, "save the entry");
+
+  if (input.kind === "credit" && linked) {
+    const { error: purchaseError } = await supabase
+      .from("expenses")
+      .update({ amount: input.amount, category_id: input.categoryId, expense_date: input.date, note })
+      .eq("id", linked.id);
+    if (purchaseError) return failed(purchaseError, "save the purchase");
   }
   return { ok: true };
 }
 
 /**
  * Deletes an expense or a ledger entry. A credit purchase goes as a pair from
- * either side: its ledger entry and its expense.
+ * either side: deleting its ledger entry cascades to its expense.
  */
 export async function deleteEntry(target: { table: "expense" | "ledger"; id: string }): Promise<Result> {
+  const s = await load();
   const ledgerId =
-    target.table === "ledger" ? target.id : (expenses.find((x) => x.id === target.id)?.ledger_entry_id ?? null);
+    target.table === "ledger" ? target.id : (s.expenses.find((x) => x.id === target.id)?.ledger_entry_id ?? null);
 
-  const before = expenses.length + ledgerEntries.length;
-  const keep = <T,>(list: T[], ok: (x: T) => boolean) => list.splice(0, list.length, ...list.filter(ok));
-  if (ledgerId) {
-    keep(ledgerEntries, (e) => e.id !== ledgerId);
-    keep(expenses, (x) => x.ledger_entry_id !== ledgerId);
-  } else {
-    keep(expenses, (x) => x.id !== target.id);
-  }
-  if (expenses.length + ledgerEntries.length === before) return { ok: false, error: "That entry no longer exists" };
-  return { ok: true };
+  const { data, error } = ledgerId
+    ? await s.supabase.from("ledger_entries").delete().eq("id", ledgerId).select("id")
+    : await s.supabase.from("expenses").delete().eq("id", target.id).select("id");
+  if (error) return failed(error, "delete the entry");
+  return data.length ? { ok: true } : { ok: false, error: "That entry no longer exists" };
 }

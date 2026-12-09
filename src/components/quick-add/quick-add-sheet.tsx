@@ -2,7 +2,7 @@
 
 import { format, parseISO, subDays } from "date-fns";
 import { CalendarDays, Delete, PencilLine, Trash2 } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import { Suspense, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { balanceLabel, formatMoney, ledgerEntryLabel, paymentMethodLabel } from "@/lib/format";
 import { entrySchema } from "@/lib/validations/entry";
 import type { PaymentMethod } from "@/types/database";
-import { useQuickAdd, type EntryKind } from "./quick-add-context";
+import { useQuickAdd, useQuickAddOptions, type EntryKind } from "./quick-add-context";
 
 const KINDS: { value: EntryKind; label: string }[] = [
   { value: "expense", label: "Expense" },
@@ -51,7 +51,9 @@ export function QuickAddSheet() {
         <DialogContent className="glass-sheet max-h-[calc(100dvh-2rem)] w-full grid-cols-1 gap-0 overflow-y-auto rounded-[32px] p-6 sm:max-w-md">
           <DialogTitle className="sr-only">{title}</DialogTitle>
           <DialogDescription className="sr-only">{description}</DialogDescription>
-          <QuickAddForm key={formKey} keypad={false} />
+          <Suspense fallback={<FormSkeleton />}>
+            <QuickAddForm key={formKey} keypad={false} />
+          </Suspense>
         </DialogContent>
       </Dialog>
     );
@@ -64,15 +66,22 @@ export function QuickAddSheet() {
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
         <DrawerDescription className="sr-only">{description}</DrawerDescription>
         <div className="overflow-y-auto px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          <QuickAddForm key={formKey} keypad />
+          <Suspense fallback={<FormSkeleton />}>
+            <QuickAddForm key={formKey} keypad />
+          </Suspense>
         </div>
       </DrawerContent>
     </Drawer>
   );
 }
 
+function FormSkeleton() {
+  return <div className="h-96 animate-pulse rounded-3xl bg-muted" aria-label="Loading" />;
+}
+
 function QuickAddForm({ keypad }: { keypad: boolean }) {
-  const { preset, contacts, categories, today, setOpen } = useQuickAdd();
+  const { preset, setOpen } = useQuickAdd();
+  const { contacts, categories, today } = useQuickAddOptions();
   const yesterday = format(subDays(parseISO(today), 1), "yyyy-MM-dd");
   const dateInputId = useId();
 
@@ -123,20 +132,19 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
         return;
       }
       const money = formatMoney(data.amount);
-      const demo = "Demo mode: kept until the server restarts.";
       if (edit) {
         toast.success("Changes saved", {
-          description: data.kind === "expense" ? demo : `${person?.name}: ${balanceLabel(after)}. ${demo}`,
+          description: data.kind === "expense" ? undefined : `${person?.name}: ${balanceLabel(after)}`,
         });
       } else if (data.kind === "expense") {
-        toast.success(`Expense of ${money} saved`, { description: demo });
+        toast.success(`Expense of ${money} saved`);
       } else {
         const label = ledgerEntryLabel({
           type: data.kind === "gave" ? "gave" : "got",
           purchase: data.kind === "credit" || null,
           balanceBefore: before,
         });
-        toast.success(`${label} ${money} · ${person?.name}`, { description: `Now: ${balanceLabel(after)}. ${demo}` });
+        toast.success(`${label} ${money} · ${person?.name}`, { description: `Now: ${balanceLabel(after)}` });
       }
       setOpen(false);
     });

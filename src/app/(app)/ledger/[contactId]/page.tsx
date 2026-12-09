@@ -11,17 +11,21 @@ import { CountUp } from "@/components/motion/count-up";
 import { Reveal } from "@/components/motion/reveal";
 import { EditEntryButton } from "@/components/quick-add/edit-entry-button";
 import { EntryActionBar } from "@/components/quick-add/quick-actions";
-import { getContact, getContactIds, getStatement } from "@/lib/data";
+import { getContact, getStatement } from "@/lib/data";
 import { editFromLedger } from "@/lib/entry-edit";
 import { formatMoney, ledgerEntryLabel } from "@/lib/format";
 
-export async function generateStaticParams() {
-  return (await getContactIds()).map((contactId) => ({ contactId }));
-}
+// Static: contacts are per user, so the title can't be prerendered with their name.
+export const metadata: Metadata = { title: "Statement" };
 
-export async function generateMetadata({ params }: PageProps<"/ledger/[contactId]">): Promise<Metadata> {
-  const contact = await getContact((await params).contactId);
-  return { title: contact?.name ?? "Contact" };
+/**
+ * Contacts belong to each user, so none are known at build time. Cache Components
+ * still needs one param to prerender the shell (sidebar, tab bar); this
+ * placeholder is it, and it renders as not found.
+ */
+const PLACEHOLDER = "__placeholder__";
+export function generateStaticParams() {
+  return [{ contactId: PLACEHOLDER }];
 }
 
 export default function ContactPage({ params }: PageProps<"/ledger/[contactId]">) {
@@ -34,6 +38,7 @@ export default function ContactPage({ params }: PageProps<"/ledger/[contactId]">
 
 async function ContactStatement({ params }: { params: PageProps<"/ledger/[contactId]">["params"] }) {
   const { contactId } = await params;
+  if (contactId === PLACEHOLDER) notFound();
   const [contact, rows] = await Promise.all([getContact(contactId), getStatement(contactId)]);
   if (!contact) notFound();
 
