@@ -68,9 +68,7 @@ export function AddCategoryForm({
         setError(result.error);
         return;
       }
-      toast.success(`${category ? "Saved" : "Added"} “${result.category.name}”`, {
-        description: "Demo mode: kept until the server restarts.",
-      });
+      toast.success(`${category ? "Saved" : "Added"} “${result.category.name}”`);
       onAdded(result.category);
     });
   };

@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { isActive, NAV_ITEMS } from "./nav";
 import { ThemeToggle } from "./theme-toggle";
 
-/** Floating glass sidebar (desktop). */
-export function Sidebar() {
+/** Floating glass sidebar (desktop). `account` is the signed-in user card, rendered on the server. */
+export function Sidebar({ account }: { account?: ReactNode }) {
   const pathname = usePathname();
   const { open } = useQuickAdd();
 
@@ -57,6 +58,7 @@ export function Sidebar() {
       <div className="mt-auto flex flex-col gap-2">
         <span className="px-2 text-xs font-semibold text-muted-foreground">Theme</span>
         <ThemeToggle compact />
+        {account && <div className="mt-2 border-t border-border pt-3">{account}</div>}
       </div>
     </aside>
   );

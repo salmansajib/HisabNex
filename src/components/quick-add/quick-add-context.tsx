@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, use, useCallback, useContext, useMemo, useState } from "react";
 
 import type { EntryEdit, EntryKind } from "@/lib/entry-edit";
 
@@ -16,7 +16,9 @@ export type QuickAddOptions = {
   today: string;
 };
 
-type QuickAddState = QuickAddOptions & {
+type QuickAddState = {
+  /** Streams in from the server; read it with `useQuickAddOptions()` behind <Suspense>. */
+  options: Promise<QuickAddOptions>;
   isOpen: boolean;
   preset: QuickAddPreset;
   open: (preset?: QuickAddPreset) => void;
@@ -25,7 +27,13 @@ type QuickAddState = QuickAddOptions & {
 
 const Ctx = createContext<QuickAddState | null>(null);
 
-export function QuickAddProvider({ children, ...options }: QuickAddOptions & { children: React.ReactNode }) {
+export function QuickAddProvider({
+  children,
+  options,
+}: {
+  options: Promise<QuickAddOptions>;
+  children: React.ReactNode;
+}) {
   const [isOpen, setOpen] = useState(false);
   const [preset, setPreset] = useState<QuickAddPreset>({});
 
@@ -34,11 +42,7 @@ export function QuickAddProvider({ children, ...options }: QuickAddOptions & { c
     setOpen(true);
   }, []);
 
-  const value = useMemo(
-    () => ({ ...options, isOpen, preset, open, setOpen }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [options.contacts, options.categories, options.today, isOpen, preset, open],
-  );
+  const value = useMemo(() => ({ options, isOpen, preset, open, setOpen }), [options, isOpen, preset, open]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -47,4 +51,9 @@ export function useQuickAdd() {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("useQuickAdd must be used inside <QuickAddProvider>");
   return ctx;
+}
+
+/** Contacts, categories and today for the form. Suspends until they arrive. */
+export function useQuickAddOptions() {
+  return use(useQuickAdd().options);
 }

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { PageSkeleton } from "@/components/hisab/page-skeleton";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 
@@ -13,7 +16,15 @@ import { formatMoney, formatMonth } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Home" };
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DashboardContent />
+    </Suspense>
+  );
+}
+
+async function DashboardContent() {
   const today = await getToday();
   const month = today.slice(0, 7);
   const [totals, categoryTotals, activity] = await Promise.all([
@@ -98,6 +109,11 @@ export default async function DashboardPage() {
         </Link>
       </div>
       <section className="glass-card rounded-3xl px-3.5 py-1">
+        {activity.length === 0 && (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            Nothing yet. Add your first expense or ledger entry with New entry.
+          </p>
+        )}
         {activity.map((item) => (
           <ActivityRow key={item.kind === "ledger" ? item.entry.id : item.expense.id} item={item} today={today} />
         ))}

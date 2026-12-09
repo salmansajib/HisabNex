@@ -72,7 +72,9 @@ export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]
 
       <Reveal as="section" className="glass-card rounded-3xl px-3.5 py-0.5" deps={[filter]} stagger={0.04}>
         {visible.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No one matches.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            {contacts.length === 0 ? "No contacts yet. Add the shops and people you deal with." : "No one matches."}
+          </p>
         ) : (
           visible.map((c) => {
             const gets = c.balance >= 0;
