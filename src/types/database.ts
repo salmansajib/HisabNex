@@ -1,0 +1,190 @@
+/**
+ * Database types for HisabNex.
+ *
+ * Hand-written to match supabase/migrations/0001_init.sql.
+ * Once the Supabase project exists, regenerate with:
+ *   npx supabase gen types typescript --project-id <ref> > src/types/database.ts
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type LedgerType = "gave" | "got";
+/** "credit": bought on credit; the debt is the linked `ledger_entry_id`. */
+export type PaymentMethod = "cash" | "card" | "mobile_wallet" | "bank" | "other" | "credit";
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          full_name: string | null;
+          currency: string;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          full_name?: string | null;
+          currency?: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
+        Relationships: [];
+      };
+      contacts: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          phone: string | null;
+          note: string | null;
+          archived: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          phone?: string | null;
+          note?: string | null;
+          archived?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["contacts"]["Insert"]>;
+        Relationships: [];
+      };
+      ledger_entries: {
+        Row: {
+          id: string;
+          user_id: string;
+          contact_id: string;
+          type: LedgerType;
+          amount: number;
+          entry_date: string;
+          due_date: string | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          contact_id: string;
+          type: LedgerType;
+          amount: number;
+          entry_date?: string;
+          due_date?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["ledger_entries"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "ledger_entries_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expense_categories: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          color: string | null;
+          icon: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          color?: string | null;
+          icon?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["expense_categories"]["Insert"]>;
+        Relationships: [];
+      };
+      expenses: {
+        Row: {
+          id: string;
+          user_id: string;
+          category_id: string | null;
+          amount: number;
+          expense_date: string;
+          payment_method: PaymentMethod;
+          note: string | null;
+          ledger_entry_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          category_id?: string | null;
+          amount: number;
+          expense_date?: string;
+          payment_method?: PaymentMethod;
+          note?: string | null;
+          ledger_entry_id?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["expenses"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_ledger_entry_id_fkey";
+            columns: ["ledger_entry_id"];
+            isOneToOne: true;
+            referencedRelation: "ledger_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      contact_balances: {
+        Row: {
+          contact_id: string;
+          user_id: string;
+          name: string;
+          archived: boolean;
+          balance: number;
+          last_activity: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      add_credit_purchase: {
+        Args: {
+          p_contact_id: string;
+          p_category_id: string;
+          p_amount: number;
+          p_date?: string;
+          p_note?: string | null;
+        };
+        /** The new ledger entry's id. */
+        Returns: string;
+      };
+    };
+    Enums: {
+      ledger_type: LedgerType;
+      payment_method: PaymentMethod;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+};
