@@ -13,7 +13,7 @@ export function ActivityRow({ item, today }: { item: ActivityItem; today: string
       <EditEntryButton
         edit={editFromLedger(entry)}
         label={`Edit: ${ledgerEntryLabel(entry)} ${formatMoney(entry.amount)}, ${contact.name}`}
-        className="flex h-[62px] items-center gap-3 border-b border-border last:border-b-0"
+        className="flex h-[62px] w-full items-center gap-3 rounded-lg px-2 text-left transition-colors hover:bg-sunken"
       >
         <ContactAvatar id={contact.id} name={contact.name} size={38} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -34,7 +34,7 @@ export function ActivityRow({ item, today }: { item: ActivityItem; today: string
     <EditEntryButton
       edit={editFromExpense(expense)}
       label={`Edit: ${expense.note ?? cat?.name ?? "Expense"} ${formatMoney(expense.amount)}`}
-      className="flex h-[62px] items-center gap-3 border-b border-border last:border-b-0"
+      className="flex h-[62px] w-full items-center gap-3 rounded-lg px-2 text-left transition-colors hover:bg-sunken"
     >
       <InitialsBadge label={(cat?.name ?? "Other").slice(0, 2)} color={cat?.color ?? "#737373"} shape="square" size={38} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

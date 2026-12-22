@@ -5,6 +5,8 @@ import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
+import { RailTooltip } from "./rail-tooltip";
+
 const OPTIONS = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
@@ -36,7 +38,7 @@ export function ThemeToggle({ className, compact = false }: { className?: string
             onClick={() => setTheme(value)}
             className={cn(
               "flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors",
-              selected ? "bg-glass-hi text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              selected ? "bg-glass-hi text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon className="size-4" aria-hidden />
@@ -48,8 +50,8 @@ export function ThemeToggle({ className, compact = false }: { className?: string
   );
 }
 
-/** One-tap light/dark switch for headers. */
-export function ThemeSwitchButton({ className }: { className?: string }) {
+/** One-tap light/dark switch for headers. `withTooltip`: show its name on hover (sidebar rail). */
+export function ThemeSwitchButton({ className, withTooltip = false }: { className?: string; withTooltip?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useMounted();
   const dark = mounted && resolvedTheme === "dark";
@@ -58,9 +60,10 @@ export function ThemeSwitchButton({ className }: { className?: string }) {
       type="button"
       onClick={() => setTheme(dark ? "light" : "dark")}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className={cn("glass flex size-11 items-center justify-center rounded-full", className)}
+      className={cn("group relative flex size-11 items-center justify-center rounded-full border border-border bg-card", className)}
     >
       {dark ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}
+      {withTooltip && <RailTooltip>{dark ? "Light theme" : "Dark theme"}</RailTooltip>}
     </button>
   );
 }

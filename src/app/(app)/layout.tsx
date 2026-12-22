@@ -5,6 +5,7 @@ import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TabBar } from "@/components/shell/tab-bar";
+import { TopBar } from "@/components/shell/top-bar";
 import { getCategories, getContactsWithBalances, getToday } from "@/lib/data";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -19,18 +20,21 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <QuickAddProvider options={options}>
-      <div aria-hidden className="app-backdrop fixed inset-0 -z-10" />
-      {/* Backdrop stays full-bleed; the shell itself is capped at 1440px and centered. */}
-      <div className="mx-auto flex w-full max-w-[1440px] md:gap-8 md:p-4">
+      <div className="flex min-h-dvh">
         <Sidebar
           account={
             // Reads the session cookie, so it streams in behind its own boundary.
-            <Suspense fallback={<AccountCardSkeleton />}>
+            <Suspense fallback={<AccountCardSkeleton compact />}>
               <AccountCard compact />
             </Suspense>
           }
         />
-        <main className="min-w-0 flex-1 px-5 pt-6 pb-36 md:px-0 md:pt-4 md:pr-4 md:pb-8">{children}</main>
+        <div className="flex min-w-0 flex-1 flex-col gap-5 px-5 pt-6 pb-36 md:px-8 md:pt-5 md:pb-8">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5">
+            <TopBar />
+            <main className="min-w-0">{children}</main>
+          </div>
+        </div>
       </div>
       <TabBar />
       <QuickAddSheet />

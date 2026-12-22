@@ -30,7 +30,7 @@ export function generateStaticParams() {
 
 export default function ContactPage({ params }: PageProps<"/ledger/[contactId]">) {
   return (
-    <Suspense fallback={<div className="glass h-56 animate-pulse rounded-[28px]" />}>
+    <Suspense fallback={<div className="glass h-56 animate-pulse rounded-xl" />}>
       <ContactStatement params={params} />
     </Suspense>
   );
@@ -64,7 +64,7 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
 
       <div className="grid gap-3.5 md:grid-cols-[1fr_1.2fr] md:items-start md:gap-5">
         <div className="flex flex-col gap-3.5 md:sticky md:top-8">
-          <section className="glass flex flex-col gap-3.5 rounded-[28px] p-5">
+          <section className="glass flex flex-col gap-3.5 rounded-xl p-5">
             <div className="flex flex-col gap-1">
               <span className={cn("text-[13px] font-semibold", contact.balance === 0 ? "text-muted-foreground" : gets ? "text-get" : "text-give")}>
                 {contact.balance === 0 ? "All settled" : gets ? `${contact.name} owes you` : `You owe ${contact.name}`}

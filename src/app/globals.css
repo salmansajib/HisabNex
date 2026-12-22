@@ -13,6 +13,11 @@
   --color-give-soft: var(--give-soft);
   --color-give-foreground: var(--give-foreground);
   --color-glass-hi: var(--glass-hi);
+  --color-sunken: var(--surface-sunken);
+  --color-line-strong: var(--line-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-gradient: var(--on-gradient);
+  --color-on-sun: var(--on-sun);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -55,163 +60,156 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* HisabNex design system — flat. Values mirror the design system's tokens.json:
+   https://claude.ai/artifact/RJXth2tUD37SSEDGeLmUFc */
 :root {
-  /* Frost — light */
-  --background: #eef2f7;
-  --foreground: #0f172a;
-  --card: rgb(255 255 255 / 0.74);
-  --card-foreground: #0f172a;
-  --popover: rgb(255 255 255 / 0.82);
-  --popover-foreground: #0f172a;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: rgb(15 23 42 / 0.06);
-  --secondary-foreground: #0f172a;
-  --muted: rgb(15 23 42 / 0.06);
-  --muted-foreground: #475569;
-  --accent: rgb(15 23 42 / 0.06);
-  --accent-foreground: #0f172a;
-  --destructive: #be123c;
-  --border: rgb(15 23 42 / 0.08);
-  --input: rgb(15 23 42 / 0.1);
-  --ring: #2563eb;
-  --chart-1: #f97316;
-  --chart-2: #eab308;
-  --chart-3: #3b82f6;
-  --chart-4: #a855f7;
-  --chart-5: #10b981;
-  --radius: 1rem;
-  --sidebar: rgb(255 255 255 / 0.5);
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgb(255 255 255 / 0.95);
-  --sidebar-accent-foreground: #2563eb;
-  --sidebar-border: rgb(255 255 255 / 0.8);
-  --sidebar-ring: #2563eb;
+  /* Neutral greys and pastels — light */
+  --background: #efefef; /* canvas */
+  --foreground: #111111; /* ink */
+  --card: #f9f9f9; /* surface */
+  --card-foreground: #111111;
+  --popover: #f9f9f9;
+  --popover-foreground: #111111;
+  --surface-sunken: #e6e6e6;
+  --primary: #111111;
+  --primary-foreground: #f9f9f9;
+  --primary-soft: #e2e2e2;
+  --secondary: #e6e6e6;
+  --secondary-foreground: #111111;
+  --muted: #e6e6e6;
+  --muted-foreground: #5c5c5c;
+  --accent: #e6e6e6;
+  --accent-foreground: #111111;
+  --destructive: #b42318;
+  --border: #dedede; /* line */
+  --line-strong: #7e7e7e;
+  --input: #7e7e7e;
+  --ring: #111111;
+  --chart-1: #f8b98f;
+  --chart-2: #f7e77a;
+  --chart-3: #a9dde8;
+  --chart-4: #c9c2ec;
+  --chart-5: #c7e9b0;
+  --radius: 0.625rem; /* rounded-lg 10px, rounded-xl 14px */
+  --sidebar: #f9f9f9;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #111111;
+  --sidebar-primary-foreground: #f9f9f9;
+  --sidebar-accent: #e6e6e6;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #dedede;
+  --sidebar-ring: #111111;
 
   /* Money semantics */
-  --get: #047857;
-  --get-soft: rgb(4 120 87 / 0.1);
-  --get-foreground: #ffffff;
-  --give: #be123c;
-  --give-soft: rgb(190 18 60 / 0.08);
-  --give-foreground: #ffffff;
+  --get: #2e7020;
+  --get-soft: #d8eec9;
+  --get-foreground: #f9f9f9;
+  --give: #b42318;
+  --give-soft: #fbe1d7;
+  --give-foreground: #f9f9f9;
 
-  /* Glass */
-  --glass-bg: rgb(255 255 255 / 0.5);
-  --glass-border: rgb(255 255 255 / 0.8);
-  --glass-highlight: #ffffff;
-  --glass-shadow: 0 12px 32px rgb(15 23 42 / 0.08);
-  --glass-hi: rgb(255 255 255 / 0.95);
-  --card-border: rgb(255 255 255 / 0.9);
-  --card-shadow: 0 4px 18px rgb(15 23 42 / 0.05);
-  --sheet-bg: rgb(255 255 255 / 0.72);
+  /* Gradients: actions and one highlight only */
+  --grad-from: #c7e9b0;
+  --grad-via: #b8e3cc;
+  --grad-to: #a9dde8;
+  --on-gradient: #111111;
+  --sun-from: #f7e77a;
+  --sun-to: #c7e9b0;
+  --on-sun: #111111;
 
-  /* Backdrop glows */
-  --backdrop-base: #eef2f7;
-  --glow-1: #c7d2fe;
-  --glow-2: #bae6fd;
-  --glow-3: #e9d5ff;
+  /* Kept for older class names; all flat now */
+  --glass-hi: var(--card);
+  --scrim: rgb(17 17 17 / 0.35);
 }
 
 .dark {
-  /* Frost — dark */
-  --background: #080b12;
-  --foreground: #f1f5f9;
-  --card: rgb(14 17 26 / 0.55);
-  --card-foreground: #f1f5f9;
-  --popover: rgb(22 26 38 / 0.82);
-  --popover-foreground: #f1f5f9;
-  --primary: #60a5fa;
-  --primary-foreground: #06132b;
-  --secondary: rgb(255 255 255 / 0.08);
-  --secondary-foreground: #f1f5f9;
-  --muted: rgb(255 255 255 / 0.08);
-  --muted-foreground: #aab3c5;
-  --accent: rgb(255 255 255 / 0.1);
-  --accent-foreground: #f1f5f9;
-  --destructive: #fda4af;
-  --border: rgb(255 255 255 / 0.08);
-  --input: rgb(255 255 255 / 0.12);
-  --ring: #60a5fa;
-  --sidebar: rgb(255 255 255 / 0.08);
-  --sidebar-foreground: #f1f5f9;
-  --sidebar-primary: #60a5fa;
-  --sidebar-primary-foreground: #06132b;
-  --sidebar-accent: rgb(255 255 255 / 0.16);
-  --sidebar-accent-foreground: #60a5fa;
-  --sidebar-border: rgb(255 255 255 / 0.16);
-  --sidebar-ring: #60a5fa;
+  /* Near-black and lime — dark */
+  --background: #0a0a0a;
+  --foreground: #f2f2f2;
+  --card: #1a1a1a;
+  --card-foreground: #f2f2f2;
+  --popover: #1a1a1a;
+  --popover-foreground: #f2f2f2;
+  --surface-sunken: #262626;
+  --primary: #7ed957;
+  --primary-foreground: #0a0a0a;
+  --primary-soft: #1f3316;
+  --secondary: #262626;
+  --secondary-foreground: #f2f2f2;
+  --muted: #262626;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #f2f2f2;
+  --destructive: #ff8f8f;
+  --border: #2e2e2e;
+  --line-strong: #737373;
+  --input: #737373;
+  --ring: #7ed957;
+  --chart-1: #ff8a4c;
+  --chart-2: #f2c94c;
+  --chart-3: #6ea2ff;
+  --chart-4: #c38cf0;
+  --chart-5: #4fd1ab;
+  --sidebar: #1a1a1a;
+  --sidebar-foreground: #f2f2f2;
+  --sidebar-primary: #7ed957;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #f2f2f2;
+  --sidebar-border: #2e2e2e;
+  --sidebar-ring: #7ed957;
 
-  --get: #6ee7b7;
-  --get-soft: rgb(110 231 183 / 0.14);
-  --get-foreground: #052e1f;
-  --give: #fda4af;
-  --give-soft: rgb(253 164 175 / 0.14);
-  --give-foreground: #3b0a14;
+  --get: #86e06b;
+  --get-soft: #18301a;
+  --get-foreground: #0a0a0a;
+  --give: #ff8f8f;
+  --give-soft: #3a1b1b;
+  --give-foreground: #1a0505;
 
-  --glass-bg: rgb(255 255 255 / 0.08);
-  --glass-border: rgb(255 255 255 / 0.16);
-  --glass-highlight: rgb(255 255 255 / 0.18);
-  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
-  --glass-hi: rgb(255 255 255 / 0.16);
-  --card-border: rgb(255 255 255 / 0.08);
-  --card-shadow: none;
-  --sheet-bg: rgb(22 26 38 / 0.72);
+  --grad-from: #c4f27a;
+  --grad-via: #7ed957;
+  --grad-to: #3fae4a;
+  --on-gradient: #0a0a0a;
+  --sun-from: #c4f27a;
+  --sun-to: #3fae4a;
+  --on-sun: #0a0a0a;
 
-  --backdrop-base: #080b12;
-  --glow-1: #1d3577;
-  --glow-2: #134e5e;
-  --glow-3: #34206b;
+  --scrim: rgb(0 0 0 / 0.7);
 }
 
-/* ── Liquid-glass surfaces ───────────────────────────────── */
+/* ── Flat surfaces ─────────────────────────────────────────
+   The old glass utilities keep their names so every screen picks up the
+   flat look: solid fill, 1px border, no shadow, no blur. */
 
-/* Control layer: tab bar, sidebar, top bars, buttons, segmented controls */
 @utility glass {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
-  backdrop-filter: blur(24px) saturate(180%);
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
-/* Content layer: lists and figures — calmer, more opaque */
 @utility glass-card {
   background: var(--card);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border);
 }
 
-/* Sheets and dialogs */
 @utility glass-sheet {
-  background: var(--sheet-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 -20px 50px rgb(0 0 0 / 0.25);
-  backdrop-filter: blur(30px) saturate(180%);
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 @utility app-backdrop {
-  background:
-    radial-gradient(circle at 12% 6%, var(--glow-1) 0, transparent 42%),
-    radial-gradient(circle at 98% 32%, var(--glow-2) 0, transparent 46%),
-    radial-gradient(circle at 10% 70%, var(--glow-3) 0, transparent 46%),
-    radial-gradient(circle at 90% 96%, var(--glow-1) 0, transparent 40%),
-    var(--backdrop-base);
+  background: var(--background);
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --glass-bg: #ffffff;
-    --card: #ffffff;
-    --sheet-bg: #ffffff;
-  }
-  .dark {
-    --glass-bg: #161a26;
-    --card: #11141d;
-    --sheet-bg: #161a26;
-  }
+/* Brand gradient: the main action, the monogram, one chart highlight. */
+@utility bg-brand-gradient {
+  background: linear-gradient(135deg, var(--grad-from) 0%, var(--grad-via) 55%, var(--grad-to) 100%);
+  color: var(--on-gradient);
+}
+
+/* Highlight gradient: the quick-add button only. */
+@utility bg-sun-gradient {
+  background: linear-gradient(135deg, var(--sun-from), var(--sun-to));
+  color: var(--on-sun);
 }
 
 @layer base {
@@ -220,7 +218,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11", "ss01";
   }
   .tabular {
     font-variant-numeric: tabular-nums;

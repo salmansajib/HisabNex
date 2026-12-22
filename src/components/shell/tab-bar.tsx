@@ -83,14 +83,14 @@ export function TabBar() {
       <span
         ref={blobRef}
         aria-hidden
-        className="invisible absolute top-[5px] left-0 h-14 w-[62px] rounded-full bg-glass-hi shadow-[0_2px_10px_rgb(0_0_0/0.08)]"
+        className="invisible absolute top-[5px] left-0 h-14 w-[62px] rounded-full bg-glass-hi"
       />
       {left.map(tab)}
       <button
         type="button"
         onClick={() => open()}
         aria-label="Add entry"
-        className="relative z-10 flex size-[54px] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_8px_20px_rgb(15_23_42/0.22)] transition-transform active:scale-95"
+        className="relative z-10 flex size-[54px] items-center justify-center rounded-full bg-sun-gradient transition-transform active:scale-95"
       >
         <Plus className="size-6" strokeWidth={2.4} aria-hidden />
       </button>

@@ -83,7 +83,7 @@ export function ExpensesView({
 
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:gap-5">
         <div className="flex min-w-0 flex-col gap-3.5 md:sticky md:top-8">
-          <section className="glass flex items-center gap-5 rounded-[28px] p-[18px]">
+          <section className="glass flex items-center gap-5 rounded-xl p-[18px]">
             <Donut
               segments={byCategory.map((c) => ({ value: c.total, color: c.category.color ?? "#737373", label: c.category.name }))}
               label="Spending by category"
@@ -157,7 +157,7 @@ export function ExpensesView({
                 <span>{formatDayLabel(d.date, today)}</span>
                 <span className="tabular">{formatMoney(d.total)}</span>
               </div>
-              <section className="glass-card rounded-[22px] px-3.5 py-0.5">
+              <section className="glass-card rounded-xl px-3.5 py-0.5">
                 {d.items.map((e) => (
                   <EditEntryButton
                     key={e.id}
