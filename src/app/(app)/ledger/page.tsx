@@ -29,12 +29,12 @@ async function LedgerContent() {
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="glass flex flex-col gap-1 rounded-[22px] px-4 py-3.5">
+        <div className="glass flex flex-col gap-1 rounded-xl px-4 py-3.5">
           <span className="text-xs font-semibold text-get">Owed to you</span>
           <span className="tabular text-[22px] font-bold tracking-tight">{formatMoney(totals.receivable)}</span>
           <span className="text-xs text-muted-foreground">by {totals.receivableCount} {totals.receivableCount === 1 ? "person" : "people"}</span>
         </div>
-        <div className="glass flex flex-col gap-1 rounded-[22px] px-4 py-3.5">
+        <div className="glass flex flex-col gap-1 rounded-xl px-4 py-3.5">
           <span className="text-xs font-semibold text-give">You owe</span>
           <span className="tabular text-[22px] font-bold tracking-tight">{formatMoney(totals.payable)}</span>
           <span className="text-xs text-muted-foreground">to {totals.payableCount} {totals.payableCount === 1 ? "person" : "people"}</span>

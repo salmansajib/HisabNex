@@ -2,6 +2,21 @@ import { cn } from "@/lib/utils";
 
 import { avatarHue, initials } from "@/lib/format";
 
+const money2 = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** A hero amount with its decimals dimmed: "৳61,300" + ".63". */
+export function Amount({ value, className }: { value: number; className?: string }) {
+  const text = `৳${money2.format(Math.abs(value))}`;
+  const dot = text.lastIndexOf(".");
+  return (
+    <span className={cn("tabular", className)}>
+      {value < 0 ? "−" : ""}
+      {text.slice(0, dot)}
+      <span className="opacity-55">{text.slice(dot)}</span>
+    </span>
+  );
+}
+
 /** Colored initials circle (contacts) or rounded square (expense categories). */
 export function InitialsBadge({
   label,

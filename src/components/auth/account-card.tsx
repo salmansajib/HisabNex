@@ -2,6 +2,7 @@ import { LogOut } from "lucide-react";
 
 import { signOut } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/user";
+import { RailTooltip } from "@/components/shell/rail-tooltip";
 import { cn } from "@/lib/utils";
 
 const initials = (s: string) =>
@@ -14,15 +15,38 @@ const initials = (s: string) =>
 
 /**
  * Who is signed in, plus Sign out. Reads the session, so render it inside <Suspense>.
- * `compact` is the sidebar version; the full one sits in Settings.
+ * `compact` is the slim sidebar rail version (avatar over a sign-out button);
+ * the full one sits in Settings.
  */
 export async function AccountCard({ compact = false }: { compact?: boolean }) {
   const user = await getCurrentUser();
   if (!user) return null;
   const label = user.name ?? user.email;
 
+  if (compact) {
+    return (
+      <div className="flex flex-col items-center gap-2">
+        <span className="group relative flex size-9 items-center justify-center rounded-full bg-primary-soft text-[13px] font-bold text-foreground">
+          <span className="sr-only">Signed in as {label}</span>
+          <span aria-hidden>{initials(label)}</span>
+          <RailTooltip>{label}</RailTooltip>
+        </span>
+        <form action={signOut}>
+          <button
+            type="submit"
+            aria-label="Sign out"
+            className="group relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sunken hover:text-foreground"
+          >
+            <LogOut className="size-4" aria-hidden />
+            <RailTooltip>Sign out</RailTooltip>
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("flex items-center gap-3", compact ? "px-1" : "")}>
+    <div className="flex items-center gap-3">
       <span
         aria-hidden
         className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[13px] font-bold text-primary"
@@ -38,19 +62,16 @@ export async function AccountCard({ compact = false }: { compact?: boolean }) {
           type="submit"
           aria-label="Sign out"
           title="Sign out"
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-            compact ? "size-9" : "h-9 px-3.5 text-[13px] font-semibold",
-          )}
+          className="flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <LogOut className="size-4" aria-hidden />
-          {!compact && "Sign out"}
+          Sign out
         </button>
       </form>
     </div>
   );
 }
 
-export function AccountCardSkeleton() {
-  return <div className="h-9 animate-pulse rounded-full bg-muted" />;
+export function AccountCardSkeleton({ compact = false }: { compact?: boolean }) {
+  return <div className={cn("animate-pulse rounded-full bg-muted", compact ? "size-9" : "h-9")} />;
 }

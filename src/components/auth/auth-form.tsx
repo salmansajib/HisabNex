@@ -110,7 +110,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-1 flex h-12 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform active:scale-[0.98] disabled:opacity-60"
+        className="mt-1 flex h-12 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-60"
       >
         {isSignup ? (pending ? "Creating account…" : "Create account") : pending ? "Signing in…" : "Sign in"}
       </button>

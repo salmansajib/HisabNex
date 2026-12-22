@@ -31,9 +31,9 @@ export function QuickActions({ className }: { className?: string }) {
 export function EntryActionBar({ contactId }: { contactId: string }) {
   const { open } = useQuickAdd();
   const go = (p: QuickAddPreset) => () => open({ ...p, contactId });
-  const btn = "flex h-[54px] items-center justify-center gap-1.5 rounded-full text-[15px] font-bold whitespace-nowrap shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform active:scale-[0.98]";
+  const btn = "flex h-[54px] items-center justify-center gap-1.5 rounded-full text-[15px] font-bold whitespace-nowrap transition-transform active:scale-[0.98]";
   return (
-    <div className="glass fixed inset-x-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-3 gap-2 rounded-[34px] p-2 md:static md:inset-auto md:max-w-md">
+    <div className="glass fixed inset-x-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-3 gap-2 rounded-xl p-2 md:static md:inset-auto md:max-w-md">
       <button type="button" onClick={go({ kind: "credit" })} className={cn(btn, "bg-primary text-primary-foreground")}>
         <ShoppingBag className="size-[18px] max-sm:hidden" strokeWidth={2.5} aria-hidden />On credit
       </button>

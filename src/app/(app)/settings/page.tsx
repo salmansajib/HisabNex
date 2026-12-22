@@ -43,7 +43,7 @@ async function SettingsContent() {
             </Suspense>
           </section>
 
-          <section className="glass flex flex-col gap-3 rounded-[28px] p-5">
+          <section className="glass flex flex-col gap-3 rounded-xl p-5">
             <h2 className="text-sm font-bold">Appearance</h2>
             <ThemeToggle />
             <p className="text-xs text-muted-foreground">

@@ -61,7 +61,7 @@ export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]
               onClick={() => setFilter(t.value)}
               className={cn(
                 "rounded-full text-[13px] font-semibold transition-colors",
-                filter === t.value ? "bg-glass-hi text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                filter === t.value ? "bg-glass-hi text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}

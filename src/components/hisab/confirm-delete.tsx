@@ -51,8 +51,8 @@ export function ConfirmDelete({
       }}
     >
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/20 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-        <AlertDialogPrimitive.Content className="glass-sheet fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-[32px] p-6 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
+        <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-(--scrim) duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <AlertDialogPrimitive.Content className="glass-sheet fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
           <div className="flex flex-col items-center gap-3 text-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-give/15 text-give">
               <TriangleAlert className="size-6" aria-hidden />
@@ -90,7 +90,7 @@ export function ConfirmDelete({
             <AlertDialogPrimitive.Action
               onClick={confirm}
               disabled={pending}
-              className="h-12 rounded-full bg-give text-[15px] font-bold text-give-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform active:scale-[0.98] disabled:opacity-60"
+              className="h-12 rounded-full bg-give text-[15px] font-bold text-give-foreground transition-transform active:scale-[0.98] disabled:opacity-60"
             >
               {pending ? "Deleting…" : confirmLabel}
             </AlertDialogPrimitive.Action>

@@ -48,7 +48,7 @@ export function QuickAddSheet() {
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={setOpen}>
-        <DialogContent className="glass-sheet max-h-[calc(100dvh-2rem)] w-full grid-cols-1 gap-0 overflow-y-auto rounded-[32px] p-6 sm:max-w-md">
+        <DialogContent className="glass-sheet max-h-[calc(100dvh-2rem)] w-full grid-cols-1 gap-0 overflow-y-auto rounded-xl p-6 sm:max-w-md">
           <DialogTitle className="sr-only">{title}</DialogTitle>
           <DialogDescription className="sr-only">{description}</DialogDescription>
           <Suspense fallback={<FormSkeleton />}>
@@ -265,7 +265,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
             }}
             className={cn(
               "rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors disabled:opacity-40",
-              kind === k.value ? "bg-glass-hi text-foreground shadow-sm" : "text-muted-foreground",
+              kind === k.value ? "bg-glass-hi text-foreground" : "text-muted-foreground",
               kind === k.value && k.value === "credit" && "text-primary",
               kind === k.value && k.value === "gave" && "text-give",
               kind === k.value && k.value === "got" && "text-get",
@@ -395,7 +395,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
         type="submit"
         disabled={pending}
         className={cn(
-          "h-[54px] rounded-full text-base font-bold shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-transform active:scale-[0.98] disabled:opacity-60",
+          "h-[54px] rounded-full text-base font-bold transition-transform active:scale-[0.98] disabled:opacity-60",
           (kind === "expense" || kind === "credit") && "bg-primary text-primary-foreground",
           kind === "gave" && "bg-give text-give-foreground",
           kind === "got" && "bg-get text-get-foreground",
