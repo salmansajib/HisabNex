@@ -12,7 +12,7 @@ import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
-import type { EntryInput } from "@/lib/validations/entry";
+import type { EntryInput, EntryTarget } from "@/lib/validations/entry";
 
 type Tables = Database["public"]["Tables"];
 export type Contact = Tables["contacts"]["Row"];
@@ -411,12 +411,15 @@ function check(s: Snapshot, input: EntryInput): string | null {
 }
 
 /**
- * Adds an entry, or edits one when `id` is given. The kind can't change on edit.
+ * Adds or edits an entry. The kind can't change on edit.
  * `id` is the expense id for "expense", and the ledger entry id for "gave",
  * "got" and "credit" (a credit purchase is its ledger entry plus the linked
  * expense; a new one is written in one go by the `add_credit_purchase` function).
+ *
+ * New entries are upserts on the id the form picked: when a save is sent again because
+ * its reply was lost, it lands on the same row instead of adding the money twice.
  */
-export async function saveEntry(input: EntryInput, id?: string): Promise<Result> {
+export async function saveEntry(input: EntryInput, { mode, id }: EntryTarget): Promise<Result> {
   const s = await load();
   const { supabase } = s;
   const invalid = check(s, input);
@@ -431,8 +434,8 @@ export async function saveEntry(input: EntryInput, id?: string): Promise<Result>
       expense_date: input.date,
       note,
     };
-    if (!id) {
-      const { error } = await supabase.from("expenses").insert(fields);
+    if (mode === "new") {
+      const { error } = await supabase.from("expenses").upsert({ id, ...fields });
       return error ? failed(error, "save the expense") : { ok: true };
     }
     const { data, error } = await supabase
@@ -445,13 +448,14 @@ export async function saveEntry(input: EntryInput, id?: string): Promise<Result>
     return data.length ? { ok: true } : { ok: false, error: "That expense no longer exists" };
   }
 
-  if (input.kind === "credit" && !id) {
+  if (input.kind === "credit" && mode === "new") {
     const { error } = await supabase.rpc("add_credit_purchase", {
       p_contact_id: input.contactId,
       p_category_id: input.categoryId,
       p_amount: input.amount,
       p_date: input.date,
       p_note: note,
+      p_entry_id: id,
     });
     return error ? failed(error, "save the purchase") : { ok: true };
   }
@@ -459,8 +463,8 @@ export async function saveEntry(input: EntryInput, id?: string): Promise<Result>
   // A credit purchase's ledger side is a 'got' entry: you owe the shop.
   const type = input.kind === "gave" ? "gave" : "got";
   const fields = { contact_id: input.contactId, type, amount: input.amount, entry_date: input.date, note } as const;
-  if (!id) {
-    const { error } = await supabase.from("ledger_entries").insert(fields);
+  if (mode === "new") {
+    const { error } = await supabase.from("ledger_entries").upsert({ id, ...fields });
     return error ? failed(error, "save the entry") : { ok: true };
   }
 

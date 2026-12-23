@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AccountCard, AccountCardSkeleton } from "@/components/auth/account-card";
+import { OpenQuickAddFromUrl } from "@/components/quick-add/open-from-url";
 import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
 import { Sidebar } from "@/components/shell/sidebar";
@@ -38,6 +39,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <TabBar />
       <QuickAddSheet />
+      <Suspense>
+        <OpenQuickAddFromUrl />
+      </Suspense>
     </QuickAddProvider>
   );
 }

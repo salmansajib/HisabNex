@@ -2,7 +2,8 @@
 
 import { format, parseISO, subDays } from "date-fns";
 import { CalendarDays, Delete, PencilLine, Trash2 } from "lucide-react";
-import { Suspense, useId, useState, useTransition } from "react";
+import { useOffline } from "next/offline";
+import { Suspense, useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { button, chip, field, fieldInput } from "@/lib/ui";
 import { themed } from "@/lib/themes";
@@ -18,6 +19,7 @@ import { removeEntry, submitEntry } from "@/lib/data/actions";
 import { signedAmount } from "@/lib/entry-edit";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { balanceLabel, formatMoney, ledgerEntryLabel, paymentMethodLabel } from "@/lib/format";
+import { newId } from "@/lib/new-id";
 import { entrySchema } from "@/lib/validations/entry";
 import type { PaymentMethod } from "@/types/database";
 import { useQuickAdd, useQuickAddOptions, type EntryKind } from "./quick-add-context";
@@ -101,6 +103,17 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const isOffline = useOffline();
+  // One id per opened form, so sending the same entry again can't add it twice.
+  const [entryId] = useState(newId);
+  // Offline, a save can finish long after the sheet was closed. It must not close a newer one.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const press = (key: (typeof KEYS)[number]) => {
     setError(null);
@@ -129,7 +142,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     }
     const data = parsed.data;
     startTransition(async () => {
-      const result = await submitEntry(data, edit?.id);
+      const result = await submitEntry(data, edit ? { mode: "edit", id: edit.id } : { mode: "new", id: entryId });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -149,7 +162,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
         });
         toast.success(`${label} ${money} · ${person?.name}`, { description: `Now: ${balanceLabel(after)}` });
       }
-      setOpen(false);
+      if (mounted.current) setOpen(false);
     });
   };
 
@@ -380,7 +393,9 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
         className={kind === "gave" ? button.gave : kind === "got" ? button.got : button.primary}
       >
         {pending
-          ? "Saving…"
+          ? isOffline
+            ? "Waiting for connection…"
+            : "Saving…"
           : edit
             ? "Save changes"
             : { expense: "Save expense", credit: "Save · on credit", gave: "Save · gave money", got: "Save · got money" }[kind]}

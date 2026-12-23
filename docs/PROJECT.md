@@ -242,7 +242,7 @@ The app has since moved to a **flat** design (solid cards, 1px borders, no blur)
 
 - Until someone picks a theme, the app matches their device: Paper in light mode, Lime in dark mode. The choice is saved on the device.
 - A theme changes every color. Greens and reds shift shade but stay green and red, because they carry meaning. Saved category colors are tinted when drawn (`themed()` in `themes.ts`), never rewritten.
-- To add a theme: add a block to `globals.css` and an entry to `themes.ts`. If its page is dark, also add it to the `dark` variant in `globals.css` and to `THEMES` in `src/components/ui/chart.tsx`.
+- To add a theme: add a block to `globals.css` and an entry to `themes.ts`, and copy its colors to `public/offline.html`. If its page is dark, also add it to the `dark` variant in `globals.css` and to `THEMES` in `src/components/ui/chart.tsx`.
 
 - Glass is for the **control layer** (tab bar, sidebar, top bars, sheets, segmented controls, buttons). Lists and numbers sit on calmer `card` surfaces.
 - `prefers-reduced-transparency` swaps glass for solid surfaces.
@@ -294,7 +294,14 @@ The app has since moved to a **flat** design (solid cards, 1px borders, no blur)
 - [ ] Empty states, loading skeletons, error handling
 - [ ] Deploy to Vercel
 
+### Phase 5: Installable app (PWA)
+- [x] Manifest, icons, shortcuts, install option in Settings
+- [x] Offline page and banner, saves sent again on reconnect
+- [ ] Test on a real Android phone and iPhone
+
 ### Later (v1.1+)
+- Push reminders for due dates
+- Add entries while offline, with sync
 - Budgets per category
 - Due-date reminders for ledger entries
 - CSV / PDF export of statements

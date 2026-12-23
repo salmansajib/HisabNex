@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Bangla, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
+import { OfflineBanner } from "@/components/pwa/offline-banner";
+import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -46,8 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <ThemeProvider>
           {children}
+          <OfflineBanner />
           <Toaster position="top-center" />
         </ThemeProvider>
+        <PwaSetup />
       </body>
     </html>
   );

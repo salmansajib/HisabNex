@@ -8,6 +8,7 @@ import { AccountCard, AccountCardSkeleton } from "@/components/auth/account-card
 import { Card, PageHeader } from "@/components/hisab/bits";
 import { CategoryManager } from "@/components/hisab/category-manager";
 import { ContactManager } from "@/components/hisab/contact-manager";
+import { InstallCard } from "@/components/pwa/install-card";
 import { ThemePicker } from "@/components/shell/theme-picker";
 import { getCategories, getContactsWithBalances, getExpenses } from "@/lib/data";
 
@@ -44,6 +45,8 @@ async function SettingsContent() {
           <Card title="Appearance">
             <ThemePicker />
           </Card>
+
+          <InstallCard />
 
           <Card title="Currency" action={<span className="text-sm text-muted-foreground">BDT (৳)</span>} />
 

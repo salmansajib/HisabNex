@@ -1,6 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
+import { useOffline } from "next/offline";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import { useState, useTransition } from "react";
 import { button } from "@/lib/ui";
@@ -30,6 +31,7 @@ export function ConfirmDelete({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const isOffline = useOffline();
 
   const confirm = (e: React.MouseEvent) => {
     // Keep the dialog open until the delete finishes.
@@ -93,7 +95,7 @@ export function ConfirmDelete({
               disabled={pending}
               className={button.gave}
             >
-              {pending ? "Deleting…" : confirmLabel}
+              {pending ? (isOffline ? "Waiting…" : "Deleting…") : confirmLabel}
             </AlertDialogPrimitive.Action>
           </div>
         </AlertDialogPrimitive.Content>

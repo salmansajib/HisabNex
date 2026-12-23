@@ -1,7 +1,7 @@
 /**
  * Database types for HisabNex.
  *
- * Hand-written to match supabase/migrations/0001_init.sql.
+ * Hand-written to match supabase/migrations/.
  * Once the Supabase project exists, regenerate with:
  *   npx supabase gen types typescript --project-id <ref> > src/types/database.ts
  */
@@ -176,6 +176,8 @@ export type Database = {
           p_amount: number;
           p_date?: string;
           p_note?: string | null;
+          /** The new ledger entry's id. Sending the same one again updates that entry. */
+          p_entry_id?: string;
         };
         /** The new ledger entry's id. */
         Returns: string;
