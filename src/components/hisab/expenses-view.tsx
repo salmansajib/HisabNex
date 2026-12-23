@@ -3,6 +3,8 @@
 import { addMonths, format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { chip, rowTile } from "@/lib/ui";
+import { themed } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 import { Reveal } from "@/components/motion/reveal";
@@ -11,7 +13,7 @@ import type { ExpenseCategory, ExpenseWithCategory } from "@/lib/data";
 import { editFromExpense } from "@/lib/entry-edit";
 import { formatDayLabel, formatMoney, paymentMethodLabel } from "@/lib/format";
 import type { PaymentMethod } from "@/types/database";
-import { Donut, InitialsBadge } from "./bits";
+import { Card, CategoryBadge, Donut, EmptyState, PageHeader, RowAmount, RowText } from "./bits";
 
 const METHODS: (PaymentMethod | "all")[] = ["all", "cash", "card", "mobile_wallet", "bank", "credit"];
 
@@ -59,11 +61,10 @@ export function ExpensesView({
   const activeCategory = categories.find((c) => c.id === categoryId);
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[30px] leading-tight font-bold tracking-tight">Expenses</h1>
-        <div className="glass flex h-10 items-center rounded-full">
-          <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="flex h-10 w-9 items-center justify-center">
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Expenses">
+        <div className="glass flex h-11 items-center rounded-full">
+          <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="flex h-full w-10 items-center justify-center rounded-full transition-colors hover:bg-sunken">
             <ChevronLeft className="size-4" strokeWidth={2.4} aria-hidden />
           </button>
           <span className="min-w-[72px] text-center text-[13px] font-semibold" aria-live="polite">
@@ -74,16 +75,16 @@ export function ExpensesView({
             onClick={() => shift(1)}
             disabled={month >= thisMonth}
             aria-label="Next month"
-            className="flex h-10 w-9 items-center justify-center disabled:opacity-30"
+            className="flex h-full w-10 items-center justify-center rounded-full transition-colors hover:bg-sunken disabled:opacity-30"
           >
             <ChevronRight className="size-4" strokeWidth={2.4} aria-hidden />
           </button>
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:gap-5">
-        <div className="flex min-w-0 flex-col gap-3.5 md:sticky md:top-8">
-          <section className="glass flex items-center gap-5 rounded-xl p-[18px]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[360px_minmax(0,1fr)] md:items-start">
+        <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-8">
+          <section className="glass flex items-center gap-5 rounded-xl p-4">
             <Donut
               segments={byCategory.map((c) => ({ value: c.total, color: c.category.color ?? "#737373", label: c.category.name }))}
               label="Spending by category"
@@ -107,7 +108,7 @@ export function ExpensesView({
                         categoryId && !on && "opacity-50",
                       )}
                     >
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.category.color ?? undefined }} aria-hidden />
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: themed(c.category.color) }} aria-hidden />
                       <span className="flex-1 truncate text-left font-medium">{c.category.name}</span>
                       <span className="tabular shrink-0 font-bold">{formatMoney(c.total)}</span>
                     </button>
@@ -124,10 +125,7 @@ export function ExpensesView({
                 type="button"
                 onClick={() => setMethod(m)}
                 aria-pressed={method === m}
-                className={cn(
-                  "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold",
-                  method === m ? "bg-primary text-primary-foreground" : "glass",
-                )}
+                className={chip(method === m)}
               >
                 {m === "all" ? "All" : paymentMethodLabel[m]}
               </button>
@@ -136,7 +134,7 @@ export function ExpensesView({
               <button
                 type="button"
                 onClick={() => setCategoryId(null)}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-[13px] font-semibold"
+                className={chip(true)}
               >
                 {activeCategory.name}
                 <X className="size-3.5" aria-label="Clear category filter" />
@@ -147,39 +145,31 @@ export function ExpensesView({
 
         <Reveal className="flex min-w-0 flex-col gap-4" deps={[month, method, categoryId]} stagger={0.05}>
           {days.length === 0 && (
-            <p data-reveal className="glass-card rounded-3xl py-12 text-center text-sm text-muted-foreground">
-              No expenses here.
-            </p>
+            <Card>
+              <EmptyState>No expenses here.</EmptyState>
+            </Card>
           )}
           {days.map((d) => (
             <div key={d.date} data-reveal className="flex flex-col gap-2">
-              <div className="flex justify-between px-1.5 text-[13px] font-semibold text-muted-foreground">
+              <div className="flex justify-between px-1 text-[13px] font-semibold text-muted-foreground">
                 <span>{formatDayLabel(d.date, today)}</span>
                 <span className="tabular">{formatMoney(d.total)}</span>
               </div>
-              <section className="glass-card rounded-xl px-3.5 py-0.5">
+              <section className="flex flex-col gap-2">
                 {d.items.map((e) => (
                   <EditEntryButton
                     key={e.id}
                     edit={editFromExpense(e)}
                     reveal={false}
                     label={`Edit: ${e.note ?? e.category?.name ?? "Expense"} ${formatMoney(e.amount)}`}
-                    className="flex h-[60px] items-center gap-3 border-b border-border last:border-b-0"
+                    className={rowTile}
                   >
-                    <InitialsBadge
-                      label={(e.category?.name ?? "Other").slice(0, 2)}
-                      color={e.category?.color ?? "#737373"}
-                      shape="square"
-                      size={38}
+                    <CategoryBadge name={e.category?.name} color={e.category?.color} />
+                    <RowText
+                      title={e.note ?? e.category?.name}
+                      detail={[e.category?.name ?? "Other", paymentMethodLabel[e.payment_method], e.creditFrom?.name].filter(Boolean).join(" · ")}
                     />
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-sm font-semibold">{e.note ?? e.category?.name}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {e.category?.name ?? "Other"} · {paymentMethodLabel[e.payment_method]}
-                        {e.creditFrom ? ` · ${e.creditFrom.name}` : ""}
-                      </span>
-                    </div>
-                    <span className="tabular shrink-0 text-sm font-bold">{formatMoney(e.amount)}</span>
+                    <RowAmount>{formatMoney(e.amount)}</RowAmount>
                   </EditEntryButton>
                 ))}
               </section>

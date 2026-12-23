@@ -5,7 +5,7 @@ import { safeNext } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Where the confirmation email lands. Handles both link styles Supabase sends:
+ * Where confirmation and password reset emails land. Handles both link styles Supabase sends:
  * `?code=` (default template, PKCE) and `?token_hash=&type=` (custom template).
  */
 export async function GET(request: NextRequest) {
@@ -24,5 +24,6 @@ export async function GET(request: NextRequest) {
   }
 
   // `next` may carry its own query string, so resolve it as a URL rather than a pathname.
-  return NextResponse.redirect(new URL(ok ? next : "/login?error=link", request.url));
+  const failed = next === "/reset-password" ? "/forgot-password?error=link" : "/login?error=link";
+  return NextResponse.redirect(new URL(ok ? next : failed, request.url));
 }

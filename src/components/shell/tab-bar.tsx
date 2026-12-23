@@ -30,6 +30,7 @@ export function TabBar() {
         return;
       }
       const x = target.offsetLeft;
+      gsap.set(blob, { width: target.offsetWidth });
       const mm = gsap.matchMedia();
       const moved = prevIndex.current !== null && prevIndex.current !== activeIndex;
       prevIndex.current = activeIndex;
@@ -64,7 +65,7 @@ export function TabBar() {
         data-tab={index}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative z-10 flex h-14 w-[62px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors",
+          "relative z-10 flex h-14 w-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors",
           active ? "text-primary" : "text-muted-foreground",
         )}
       >
@@ -83,14 +84,14 @@ export function TabBar() {
       <span
         ref={blobRef}
         aria-hidden
-        className="invisible absolute top-[5px] left-0 h-14 w-[62px] rounded-full bg-glass-hi"
+        className="invisible absolute top-[5px] left-0 h-14 w-[62px] rounded-full bg-sunken"
       />
       {left.map(tab)}
       <button
         type="button"
         onClick={() => open()}
         aria-label="Add entry"
-        className="relative z-10 flex size-[54px] items-center justify-center rounded-full bg-sun-gradient transition-transform active:scale-95"
+        className="relative z-10 flex size-[54px] shrink-0 items-center justify-center rounded-full bg-brand-gradient transition-transform active:scale-95"
       >
         <Plus className="size-6" strokeWidth={2.4} aria-hidden />
       </button>

@@ -55,9 +55,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && (pathname === "/login" || pathname === "/signup")) {
+  // Public sign-up is gone; old /signup links land on the sign-in page.
+  if (pathname === "/signup" || (user && pathname === "/login")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = user ? "/dashboard" : "/login";
     url.search = "";
     return NextResponse.redirect(url);
   }

@@ -4,6 +4,8 @@ import { format, parseISO, subDays } from "date-fns";
 import { CalendarDays, Delete, PencilLine, Trash2 } from "lucide-react";
 import { Suspense, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { button, chip, field, fieldInput } from "@/lib/ui";
+import { themed } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -11,6 +13,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/compone
 import { AddCategoryChip, AddCategoryForm } from "@/components/hisab/add-category";
 import { AddContactChip, AddContactForm } from "@/components/hisab/add-contact";
 import { ConfirmDelete } from "@/components/hisab/confirm-delete";
+import { Segmented } from "@/components/hisab/segmented";
 import { removeEntry, submitEntry } from "@/lib/data/actions";
 import { signedAmount } from "@/lib/entry-edit";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -19,11 +22,11 @@ import { entrySchema } from "@/lib/validations/entry";
 import type { PaymentMethod } from "@/types/database";
 import { useQuickAdd, useQuickAddOptions, type EntryKind } from "./quick-add-context";
 
-const KINDS: { value: EntryKind; label: string }[] = [
+const KINDS: { value: EntryKind; label: string; selectedClassName?: string }[] = [
   { value: "expense", label: "Expense" },
   { value: "credit", label: "On credit" },
-  { value: "gave", label: "Gave money" },
-  { value: "got", label: "Got money" },
+  { value: "gave", label: "Gave money", selectedClassName: "text-give" },
+  { value: "got", label: "Got money", selectedClassName: "text-get" },
 ];
 
 /** One line under the person picker saying when to use each kind. */
@@ -62,10 +65,10 @@ export function QuickAddSheet() {
   // autoFocus: vaul otherwise leaves focus on the tab bar's + button, which it then aria-hides.
   return (
     <Drawer open={isOpen} onOpenChange={setOpen} autoFocus>
-      <DrawerContent className="glass-sheet max-h-[92dvh]! rounded-t-[36px]! border-x-0 border-b-0">
+      <DrawerContent className="glass-sheet border-x-0 border-b-0">
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
         <DrawerDescription className="sr-only">{description}</DrawerDescription>
-        <div className="overflow-y-auto px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <Suspense fallback={<FormSkeleton />}>
             <QuickAddForm key={formKey} keypad />
           </Suspense>
@@ -76,7 +79,7 @@ export function QuickAddSheet() {
 }
 
 function FormSkeleton() {
-  return <div className="h-96 animate-pulse rounded-3xl bg-muted" aria-label="Loading" />;
+  return <div className="h-96 animate-pulse rounded-lg bg-sunken" aria-label="Loading" />;
 }
 
 function QuickAddForm({ keypad }: { keypad: boolean }) {
@@ -189,19 +192,13 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     "flex gap-2",
     keypad ? "-mx-5 overflow-x-auto scroll-px-5 px-5 py-1 [scrollbar-width:none]" : "flex-wrap pb-1",
   );
-  const chip = (on: boolean) =>
-    cn(
-      "flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-      on ? "bg-glass-hi text-foreground ring-2 ring-primary" : "glass text-foreground",
-    );
-
   const categoryPicker = (
     <fieldset className="min-w-0">
       <legend className={kind === "credit" ? "mb-2 text-xs font-semibold text-muted-foreground" : "sr-only"}>Category</legend>
       <div className={chipRow}>
         {categories.map((c) => (
           <button key={c.id} type="button" onClick={() => setCategoryId(c.id)} className={chip(categoryId === c.id)} aria-pressed={categoryId === c.id}>
-            <span className="size-2 rounded-full" style={{ background: c.color ?? undefined }} aria-hidden />
+            <span className="size-2 rounded-full" style={{ background: themed(c.color) }} aria-hidden />
             {c.name}
           </button>
         ))}
@@ -250,31 +247,16 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
 
   return (
     <form onSubmit={submit} className="flex min-w-0 flex-col gap-4" noValidate>
-      <div role="tablist" aria-label="Entry type" className="grid h-11 grid-cols-4 rounded-full bg-muted p-1">
-        {KINDS.map((k) => (
-          <button
-            key={k.value}
-            type="button"
-            role="tab"
-            aria-selected={kind === k.value}
-            // An entry keeps its kind: to change it, delete it and add a new one.
-            disabled={!!edit && k.value !== kind}
-            onClick={() => {
-              setKind(k.value);
-              setError(null);
-            }}
-            className={cn(
-              "rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors disabled:opacity-40",
-              kind === k.value ? "bg-glass-hi text-foreground" : "text-muted-foreground",
-              kind === k.value && k.value === "credit" && "text-primary",
-              kind === k.value && k.value === "gave" && "text-give",
-              kind === k.value && k.value === "got" && "text-get",
-            )}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Entry type"
+        value={kind}
+        onChange={(k) => {
+          setKind(k);
+          setError(null);
+        }}
+        // An entry keeps its kind: to change it, delete it and add a new one.
+        options={KINDS.map((k) => ({ ...k, disabled: !!edit && k.value !== kind }))}
+      />
 
       {keypad ? (
         <div className="flex flex-col items-center py-1" aria-live="polite">
@@ -357,7 +339,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
         </label>
       </div>
 
-      <label className="flex h-12 items-center gap-2.5 rounded-2xl bg-muted px-3.5 text-muted-foreground">
+      <label className={field}>
         <PencilLine className="size-[18px]" aria-hidden />
         <span className="sr-only">Note</span>
         <input
@@ -365,7 +347,8 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
           onChange={(e) => setNote(e.target.value)}
           placeholder="Add a note"
           maxLength={200}
-          className="flex-1 bg-transparent text-[15px] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+          enterKeyHint="done"
+          className={fieldInput}
         />
       </label>
 
@@ -377,7 +360,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
               type="button"
               onClick={() => press(k)}
               aria-label={k === "back" ? "Delete digit" : undefined}
-              className="flex h-12 items-center justify-center rounded-2xl border border-[var(--card-border)] bg-card text-[22px] font-semibold transition-transform active:scale-95"
+              className="glass flex h-11 items-center justify-center rounded-full text-xl font-semibold transition-transform active:scale-95"
             >
               {k === "back" ? <Delete className="size-5" aria-hidden /> : k}
             </button>
@@ -394,12 +377,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
       <button
         type="submit"
         disabled={pending}
-        className={cn(
-          "h-[54px] rounded-full text-base font-bold transition-transform active:scale-[0.98] disabled:opacity-60",
-          (kind === "expense" || kind === "credit") && "bg-primary text-primary-foreground",
-          kind === "gave" && "bg-give text-give-foreground",
-          kind === "got" && "bg-get text-get-foreground",
-        )}
+        className={kind === "gave" ? button.gave : kind === "got" ? button.got : button.primary}
       >
         {pending
           ? "Saving…"
@@ -414,7 +392,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
             type="button"
             onClick={() => setConfirmDelete(true)}
             disabled={pending}
-            className="-mt-1 flex h-11 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold text-give transition-colors hover:bg-give/10"
+            className={cn(button.danger, "-mt-1")}
           >
             <Trash2 className="size-4" aria-hidden />
             Delete entry

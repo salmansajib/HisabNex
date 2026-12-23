@@ -5,10 +5,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AddContactChip, AddContactForm, type EditableContact } from "@/components/hisab/add-contact";
-import { ContactAvatar } from "@/components/hisab/bits";
+import { ContactAvatar, RowText } from "@/components/hisab/bits";
 import { ConfirmDelete } from "@/components/hisab/confirm-delete";
 import { removeContact } from "@/lib/data/actions";
 import { balanceLabel, formatMoney } from "@/lib/format";
+
+import { iconButton } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 export type ManagedContact = EditableContact & {
   /** Positive: they owe you. Negative: you owe them. */
@@ -65,14 +68,11 @@ export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
               />
             </li>
           ) : (
-            <li key={c.id} className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
-              <ContactAvatar id={c.id} name={c.name} size={36} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold">{c.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {[c.phone, balanceLabel(c.balance)].filter(Boolean).join(" · ")}
-                </span>
-              </div>
+            <li key={c.id} className="flex h-16 items-center gap-1">
+              <ContactAvatar id={c.id} name={c.name} />
+              <span className="ml-2 flex min-w-0 flex-1">
+                <RowText title={c.name} detail={[c.phone, balanceLabel(c.balance)].filter(Boolean).join(" · ")} />
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -80,9 +80,9 @@ export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
                   setEditing(c.id);
                 }}
                 aria-label={`Edit ${c.name}`}
-                className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className={iconButton}
               >
-                <Pencil className="size-4" aria-hidden />
+                <Pencil className="size-5" aria-hidden />
               </button>
               <button
                 type="button"
@@ -91,9 +91,9 @@ export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
                   setConfirmOpen(true);
                 }}
                 aria-label={`Delete ${c.name}`}
-                className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-give/10 hover:text-give"
+                className={cn(iconButton, "hover:bg-give/10 hover:text-give")}
               >
-                <Trash2 className="size-4" aria-hidden />
+                <Trash2 className="size-5" aria-hidden />
               </button>
             </li>
           ),

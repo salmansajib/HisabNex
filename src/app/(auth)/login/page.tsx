@@ -11,7 +11,7 @@ export default function LoginPage() {
         <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
         <p className="text-sm text-muted-foreground">Sign in to see your ledger and expenses.</p>
       </div>
-      <AuthForm mode="login" />
+      <AuthForm />
     </div>
   );
 }

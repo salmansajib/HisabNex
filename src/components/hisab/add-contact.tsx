@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { addContact, editContact } from "@/lib/data/actions";
+import { button, chipNew, field, fieldInput, iconButton } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { contactSchema } from "@/lib/validations/contact";
 
@@ -29,7 +30,7 @@ export function AddContactChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-muted-foreground/40 px-3.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground",
+        chipNew,
         className,
       )}
     >
@@ -91,30 +92,27 @@ export function AddContactForm({
       onCancel();
     }
   };
-  const field = "flex h-11 items-center gap-2.5 rounded-2xl bg-muted px-3.5 text-muted-foreground";
-  const input =
-    "min-w-0 flex-1 bg-transparent text-[15px] font-medium text-foreground outline-none placeholder:text-muted-foreground";
   const edit = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
     set(e.target.value);
     setError(null);
   };
 
   return (
-    <div className={cn("flex flex-col gap-3", !bare && "glass rounded-3xl p-4")} role="group" aria-label={contact ? `Edit ${contact.name}` : "New shop or person"}>
+    <div className={cn("flex flex-col gap-3", !bare && "glass rounded-lg p-4")} role="group" data-keyboard-group aria-label={contact ? `Edit ${contact.name}` : "New shop or person"}>
       <label className={field}>
         <Store className="size-[18px] shrink-0" aria-hidden />
         <span className="sr-only">Name</span>
-        <input autoFocus={autoFocus} value={name} maxLength={80} placeholder="Shop or person’s name" onChange={edit(setName)} onKeyDown={keys} className={input} />
+        <input autoFocus={autoFocus} value={name} maxLength={80} placeholder="Shop or person’s name" onChange={edit(setName)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
       </label>
       <label className={field}>
         <Phone className="size-[18px] shrink-0" aria-hidden />
         <span className="sr-only">Phone (optional)</span>
-        <input type="tel" inputMode="tel" value={phone} maxLength={20} placeholder="Phone (optional)" onChange={edit(setPhone)} onKeyDown={keys} className={input} />
+        <input type="tel" inputMode="tel" value={phone} maxLength={20} placeholder="Phone (optional)" onChange={edit(setPhone)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
       </label>
       <label className={field}>
         <NotebookPen className="size-[18px] shrink-0" aria-hidden />
         <span className="sr-only">Note (optional)</span>
-        <input value={note} maxLength={200} placeholder="Note, e.g. tea stall near office" onChange={edit(setNote)} onKeyDown={keys} className={input} />
+        <input value={note} maxLength={200} placeholder="Note, e.g. tea stall near office" onChange={edit(setNote)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
       </label>
 
       {error && (
@@ -123,15 +121,15 @@ export function AddContactForm({
         </p>
       )}
 
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="h-9 rounded-full px-4 text-[13px] font-semibold text-muted-foreground">
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={onCancel} className={button.quiet}>
           Cancel
         </button>
         <button
           type="button"
           onClick={save}
           disabled={pending}
-          className="h-9 rounded-full bg-primary px-4 text-[13px] font-bold text-primary-foreground disabled:opacity-60"
+          className={button.primary}
         >
           {contact ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add contact"}
         </button>
@@ -163,7 +161,7 @@ export function AddContactButton() {
         type="button"
         aria-label="Add contact"
         onClick={() => setOpen(true)}
-        className="glass flex size-11 items-center justify-center rounded-full"
+        className={cn(iconButton, "glass text-foreground")}
       >
         <UserPlus className="size-5" aria-hidden />
       </button>
@@ -180,8 +178,8 @@ export function AddContactButton() {
         </Dialog>
       ) : (
         <Drawer open={open} onOpenChange={setOpen} autoFocus>
-          <DrawerContent className="glass-sheet rounded-t-[36px]! border-x-0 border-b-0">
-            <div className="flex flex-col gap-4 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <DrawerContent className="glass-sheet border-x-0 border-b-0">
+            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
               <div className="flex flex-col gap-1">
                 <DrawerTitle className="text-lg font-bold">{title}</DrawerTitle>
                 <DrawerDescription className="text-sm text-muted-foreground">{description}</DrawerDescription>

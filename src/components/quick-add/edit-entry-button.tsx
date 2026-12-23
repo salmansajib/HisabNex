@@ -1,7 +1,6 @@
 "use client";
 
 import type { EntryEdit } from "@/lib/entry-edit";
-import { cn } from "@/lib/utils";
 
 import { useQuickAdd } from "./quick-add-context";
 
@@ -18,6 +17,7 @@ export function EditEntryButton({
   label: string;
   /** Joins the parent <Reveal> animation. Off when the row's group already animates. */
   reveal?: boolean;
+  /** `rowTile` or `rowInCard` from "@/lib/ui". */
   className?: string;
   children: React.ReactNode;
 }) {
@@ -28,14 +28,7 @@ export function EditEntryButton({
       data-reveal={reveal || undefined}
       aria-label={label}
       onClick={() => open({ edit })}
-      className={cn(
-        // The row stays square so its divider runs straight; the hover highlight is a
-        // rounded layer behind the content, inset from the dividers.
-        "relative isolate w-full text-left focus-visible:outline-none",
-        "before:absolute before:inset-x-[-8px] before:inset-y-1 before:-z-10 before:rounded-2xl before:transition-colors",
-        "hover:before:bg-muted/60 focus-visible:before:bg-muted/60 active:before:bg-muted/80",
-        className,
-      )}
+      className={className}
     >
       {children}
     </button>
