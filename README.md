@@ -14,6 +14,7 @@ HisabNex keeps track of who owes you money, whom you owe, and where your money g
 - **Expenses:** track daily spending by category and payment method (cash, card, mobile wallet, bank, or on credit), with monthly totals and charts.
 - **Dashboard:** summary cards, recent activity, and quick-add buttons.
 - **Color themes:** eight to choose from (four light, four dark), in a flat design built mobile-first (bottom tab bar on phones, sidebar on desktop), with subtle GSAP motion that respects `prefers-reduced-motion`.
+- **Installable (PWA):** add it to a phone's home screen from **Settings → Install app**. Long-press the icon to add an entry straight away.
 - **BDT by default:** amounts are shown as ৳ with South Asian digit grouping (৳1,00,000).
 
 ## Tech stack
@@ -60,7 +61,7 @@ If you leave the placeholder values in place, the auth proxy is skipped and the 
 
 ### Database
 
-The full schema is in [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). It covers the tables, row-level security policies, the `contact_balances` view, the new-user trigger, and the default categories. To set up the database, run it in the Supabase SQL editor, or apply it with the Supabase CLI:
+The schema starts in [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and later files change it. It covers the tables, row-level security policies, the `contact_balances` view, the new-user trigger, and the default categories. To set up the database, run every file in `supabase/migrations/` in order in the Supabase SQL editor, or apply it with the Supabase CLI:
 
 ```bash
 supabase db push
@@ -116,6 +117,13 @@ Password reset needs three settings in Supabase:
 ```
 
 This link always opens the Site URL. To test on localhost, keep the default template or set the Site URL to `http://localhost:3000` for a while.
+
+## Installed app and offline
+
+- `public/sw.js` only shows `public/offline.html` when a page can't load. It never stores pages or balances on the device. It runs in production builds only: use `npm run build`, then `npm start`.
+- Installing needs HTTPS (or localhost).
+- If the connection drops while the app is open, page changes and saves wait and are sent again on reconnect (`experimental.useOffline` in `next.config.ts`). A waiting save is lost if the app is closed.
+- A save can reach the server twice this way, so each new entry carries its own id and a repeat updates the same row. For credit purchases this needs `0002_idempotent_credit_purchase.sql`: **run it before deploying**, or saving a credit purchase fails.
 
 ## Scripts
 

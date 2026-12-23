@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { categorySchema } from "@/lib/validations/category";
 import { contactSchema } from "@/lib/validations/contact";
-import { entrySchema } from "@/lib/validations/entry";
+import { entrySchema, entryTargetSchema, type EntryTarget } from "@/lib/validations/entry";
 import {
   createCategory,
   createContact,
@@ -87,12 +87,15 @@ export async function removeCategory(
 
 type EntryResult = { ok: true } | { ok: false; error: string };
 
-/** Adds an entry, or edits one when `id` is given (see `saveEntry`). */
-export async function submitEntry(input: unknown, id?: string): Promise<EntryResult> {
+/** Adds or edits an entry (see `saveEntry`). */
+export async function submitEntry(input: unknown, target: EntryTarget): Promise<EntryResult> {
   const parsed = entrySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form" };
 
-  const result = await saveEntry(parsed.data, id);
+  const where = entryTargetSchema.safeParse(target);
+  if (!where.success) return { ok: false, error: "Something went wrong. Close this and try again." };
+
+  const result = await saveEntry(parsed.data, where.data);
   // Entries feed balances, totals and lists on every screen.
   if (result.ok) revalidatePath("/", "layout");
   return result;

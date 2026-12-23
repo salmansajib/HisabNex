@@ -37,3 +37,10 @@ export const creditPurchaseSchema = z.object({
 
 export const entrySchema = z.discriminatedUnion("kind", [expenseSchema, ledgerEntrySchema, creditPurchaseSchema]);
 export type EntryInput = z.infer<typeof entrySchema>;
+
+/**
+ * Which row to write. `edit` changes an existing entry. `new` adds one under an id the
+ * form picked, so if the reply is lost and the save is sent again, it can't be added twice.
+ */
+export const entryTargetSchema = z.object({ mode: z.enum(["new", "edit"]), id: z.guid() });
+export type EntryTarget = z.infer<typeof entryTargetSchema>;
