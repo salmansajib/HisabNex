@@ -1,23 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 
 import { ActivityRow } from "@/components/hisab/activity-row";
-import { Amount, ContactAvatar, Donut, PageHeader } from "@/components/hisab/bits";
+import { Amount, BalanceTile, Card, ContactAvatar, Donut, EmptyState, RowAmount, RowText } from "@/components/hisab/bits";
+import { Greeting } from "@/components/hisab/greeting";
 import { PageSkeleton } from "@/components/hisab/page-skeleton";
 import { Reveal } from "@/components/motion/reveal";
 import { QuickActions } from "@/components/quick-add/quick-actions";
-import { ThemeSwitchButton } from "@/components/shell/theme-toggle";
+import { getCurrentUser } from "@/lib/auth/user";
 import {
   getCategoryTotals,
   getContactsWithBalances,
+  getCurrentHour,
   getExpenses,
   getLedgerTotals,
   getRecentActivity,
   getToday,
 } from "@/lib/data";
 import { formatMoney, formatMonth } from "@/lib/format";
+import { themed } from "@/lib/themes";
+import { rowInCard } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Home" };
@@ -38,30 +41,8 @@ function shiftDate(date: string, days: number) {
 }
 
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const SHORT_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-
-/** A flat card with a small header: title on the left, one action on the right. */
-function Card({
-  title,
-  action,
-  className,
-  children,
-}: {
-  title: string;
-  action?: React.ReactNode;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section data-reveal className={cn("flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4", className)}>
-      <div className="flex min-h-7 items-center justify-between gap-2">
-        <h2 className="text-[15px] font-bold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -74,12 +55,14 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 async function DashboardContent() {
   const today = await getToday();
   const month = today.slice(0, 7);
-  const [totals, categoryTotals, activity, contacts, expenses] = await Promise.all([
+  const [totals, categoryTotals, activity, contacts, expenses, user, hour] = await Promise.all([
     getLedgerTotals(),
     getCategoryTotals(month),
     getRecentActivity(5),
     getContactsWithBalances(),
     getExpenses(),
+    getCurrentUser(),
+    getCurrentHour(),
   ]);
 
   const net = totals.receivable - totals.payable;
@@ -109,12 +92,17 @@ async function DashboardContent() {
   const weekMax = Math.max(...week.map((d) => d.total));
   const peak = week.find((d) => d.total === weekMax && weekMax > 0);
 
+  const todayDate = new Date(`${today}T00:00:00Z`);
+
   return (
-    <Reveal className="flex flex-col gap-4 md:gap-5">
+    <Reveal className="flex flex-col gap-4">
       <div data-reveal>
-        <PageHeader eyebrow={LONG_DATE.format(new Date(`${today}T00:00:00Z`))} title="Overview">
-          <ThemeSwitchButton className="md:hidden" />
-        </PageHeader>
+        <Greeting
+          name={user?.name ?? null}
+          hour={hour}
+          shortDate={SHORT_DATE.format(todayDate)}
+          longDate={LONG_DATE.format(todayDate)}
+        />
       </div>
 
       <div data-reveal className="md:hidden">
@@ -131,28 +119,16 @@ async function DashboardContent() {
             </span>
           </div>
           <div className="mt-auto grid grid-cols-2 gap-2">
-            <Link href="/ledger?filter=get" className="flex flex-col gap-1 rounded-lg bg-get-soft px-3.5 py-3">
-              <span className="flex items-center gap-1 text-xs font-semibold text-get">
-                <ArrowDownLeft className="size-3.5" strokeWidth={2.5} aria-hidden />
-                Owed to you
-              </span>
-              <span className="tabular text-[19px] font-bold">{formatMoney(totals.receivable)}</span>
-            </Link>
-            <Link href="/ledger?filter=give" className="flex flex-col gap-1 rounded-lg bg-give-soft px-3.5 py-3">
-              <span className="flex items-center gap-1 text-xs font-semibold text-give">
-                <ArrowUpRight className="size-3.5" strokeWidth={2.5} aria-hidden />
-                You owe
-              </span>
-              <span className="tabular text-[19px] font-bold">{formatMoney(totals.payable)}</span>
-            </Link>
+            <BalanceTile kind="get" amount={totals.receivable} />
+            <BalanceTile kind="give" amount={totals.payable} />
           </div>
         </Card>
 
         <Card title="Recent activity" action={<CardLink href="/ledger">View all</CardLink>}>
           {activity.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
+            <EmptyState>
               Nothing yet. Add your first expense or ledger entry with Add entry.
-            </p>
+            </EmptyState>
           ) : (
             <div className="-mx-2 flex flex-col">
               {activity.map((item) => (
@@ -194,35 +170,23 @@ async function DashboardContent() {
       {/* Row 2: balances, categories, top balances */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card title="Balances" action={<CardLink href="/ledger">Ledger</CardLink>}>
-          <Link href="/ledger?filter=get" className="flex flex-col gap-1.5 rounded-lg bg-get-soft px-3.5 py-3">
-            <span className="flex items-center gap-1 text-xs font-semibold text-get">
-              <ArrowDownLeft className="size-3.5" strokeWidth={2.5} aria-hidden />
-              You&apos;ll get · {owesYou} {owesYou === 1 ? "person" : "people"}
-            </span>
-            <Amount value={totals.receivable} className="text-2xl font-extrabold tracking-tight" />
-          </Link>
-          <Link href="/ledger?filter=give" className="flex flex-col gap-1.5 rounded-lg bg-give-soft px-3.5 py-3">
-            <span className="flex items-center gap-1 text-xs font-semibold text-give">
-              <ArrowUpRight className="size-3.5" strokeWidth={2.5} aria-hidden />
-              You&apos;ll give · {youOwe} {youOwe === 1 ? "person" : "people"}
-            </span>
-            <Amount value={totals.payable} className="text-2xl font-extrabold tracking-tight" />
-          </Link>
+          <BalanceTile kind="get" amount={totals.receivable} people={owesYou} />
+          <BalanceTile kind="give" amount={totals.payable} people={youOwe} />
         </Card>
 
         <Card title="Spending by category" action={<CardLink href="/expenses">Expenses</CardLink>}>
           {segments.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">No expenses this month yet.</p>
+            <EmptyState>No expenses this month yet.</EmptyState>
           ) : (
             <div className="flex flex-wrap items-center gap-5">
-              <Donut segments={segments} size={140} thickness={16} label={`${formatMonth(month)} spending by category`}>
-                <span className="text-xs font-semibold text-muted-foreground">{formatMonth(month).split(" ")[0]}</span>
-                <span className="tabular text-lg font-extrabold">{formatMoney(spent)}</span>
+              <Donut segments={segments} label={`${formatMonth(month)} spending by category`}>
+                <span className="text-[11px] font-semibold text-muted-foreground">{formatMonth(month).split(" ")[0]}</span>
+                <span className="tabular text-[15px] font-bold tracking-tight">{formatMoney(spent)}</span>
               </Donut>
               <ul className="flex min-w-36 flex-1 flex-col gap-2">
                 {segments.map((s) => (
                   <li key={s.label} className="flex items-center gap-2 text-[13px]">
-                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: themed(s.color) }} />
                     <span className="flex-1 truncate text-muted-foreground">{s.label}</span>
                     <span className="tabular font-bold">{formatMoney(s.value)}</span>
                   </li>
@@ -234,23 +198,20 @@ async function DashboardContent() {
 
         <Card title="Top balances" action={<CardLink href="/ledger">All contacts</CardLink>} className="md:col-span-2 xl:col-span-1">
           {topBalances.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Everyone is settled.</p>
+            <EmptyState>Everyone is settled.</EmptyState>
           ) : (
             <ul className="-mx-2 flex flex-col">
               {topBalances.map((c) => (
                 <li key={c.id}>
                   <Link
                     href={`/ledger/${c.id}`}
-                    className="flex h-[52px] items-center gap-3 rounded-lg px-2 transition-colors hover:bg-sunken"
+                    className={rowInCard}
                   >
-                    <ContactAvatar id={c.id} name={c.name} size={34} />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
-                    <span className="flex flex-col items-end">
-                      <span className={cn("tabular text-sm font-bold", c.balance > 0 ? "text-get" : "text-give")}>
-                        {formatMoney(c.balance)}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">{c.balance > 0 ? "Owes you" : "You owe"}</span>
-                    </span>
+                    <ContactAvatar id={c.id} name={c.name} />
+                    <RowText title={c.name} />
+                    <RowAmount tone={c.balance > 0 ? "get" : "give"} note={c.balance > 0 ? "Owes you" : "You owe"}>
+                      {formatMoney(c.balance)}
+                    </RowAmount>
                   </Link>
                 </li>
               ))}

@@ -13,7 +13,7 @@ HisabNex keeps track of who owes you money, whom you owe, and where your money g
 - **Contact statements:** a full history for each contact with a running balance.
 - **Expenses:** track daily spending by category and payment method (cash, card, mobile wallet, bank, or on credit), with monthly totals and charts.
 - **Dashboard:** summary cards, recent activity, and quick-add buttons.
-- **Frost glass UI:** light and dark themes, built mobile-first (bottom tab bar on phones, sidebar on desktop), with subtle GSAP motion that respects `prefers-reduced-motion`.
+- **Color themes:** eight to choose from (four light, four dark), in a flat design built mobile-first (bottom tab bar on phones, sidebar on desktop), with subtle GSAP motion that respects `prefers-reduced-motion`.
 - **BDT by default:** amounts are shown as ৳ with South Asian digit grouping (৳1,00,000).
 
 ## Tech stack
@@ -60,13 +60,62 @@ If you leave the placeholder values in place, the auth proxy is skipped and the 
 
 ### Database
 
-The full schema is in [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). It covers the tables, row-level security policies, the `contact_balances` view, the sign-up trigger, and the default categories. To set up the database, run it in the Supabase SQL editor, or apply it with the Supabase CLI:
+The full schema is in [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). It covers the tables, row-level security policies, the `contact_balances` view, the new-user trigger, and the default categories. To set up the database, run it in the Supabase SQL editor, or apply it with the Supabase CLI:
 
 ```bash
 supabase db push
 ```
 
 Every table is protected by row-level security, so each user can only see their own rows.
+
+## Managing access
+
+HisabNex is private. There is no sign-up page: the owner creates each account in the Supabase dashboard.
+
+**One-time setup.** Under **Authentication → Sign In / Providers**, turn off **Allow new users to sign up** and anonymous sign-ins. Leave the Email provider on. This setting is what blocks strangers. Removing the page alone does not, because Supabase's sign-up endpoint is public.
+
+| Task | How |
+|------|-----|
+| Add someone | **Authentication → Users → Add user**. Enter their email and a random temporary password, and auto-confirm the user. Send the password privately and ask them to change it in **Settings → Account**. |
+| Block someone | Ban the user in the same list, then end their open sessions with the first query below. |
+| Remove someone | Delete the user. This also deletes all their contacts, ledger entries and expenses. |
+| Forgotten password | They tap **Forgot password?** on the sign-in page and get a reset link by email (set up below). If email isn't working, run the second query below and send them the temporary password. |
+
+A page that is already open can keep working until its access token expires (one hour by default).
+
+End a user's sessions (SQL Editor):
+
+```sql
+delete from auth.sessions
+where user_id = (select id from auth.users where email = 'person@example.com');
+```
+
+Set a temporary password and end their sessions (SQL Editor):
+
+```sql
+begin;
+update auth.users
+set encrypted_password = extensions.crypt('TEMPORARY-PASSWORD', extensions.gen_salt('bf', 10)),
+    updated_at = now()
+where email = 'person@example.com';
+delete from auth.sessions
+where user_id = (select id from auth.users where email = 'person@example.com');
+commit;
+```
+
+### Password reset emails
+
+Password reset needs three settings in Supabase:
+
+1. **Authentication → URL Configuration:** set **Site URL** to the deployed app's address, and add `http://localhost:3000/**` and `https://YOUR-DOMAIN/**` to **Redirect URLs**.
+2. **Authentication → Emails → SMTP Settings:** connect your own email sender. The built-in one is only for testing: it sends a few emails an hour, and only to members of your Supabase organization.
+3. **Authentication → Emails → Reset password:** point the template's link at the address below. The default link only opens in the browser that asked for it, so it fails when someone asks in the installed app and opens the email elsewhere.
+
+```html
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">Reset password</a>
+```
+
+This link always opens the Site URL. To test on localhost, keep the default template or set the Site URL to `http://localhost:3000` for a while.
 
 ## Scripts
 
@@ -86,7 +135,7 @@ src/
 │  ├─ ui/              # shadcn components
 │  ├─ hisab/           # ledger and expense views and managers
 │  ├─ quick-add/       # quick-add sheet (dialog on desktop, drawer on mobile)
-│  ├─ shell/           # sidebar, tab bar, theme toggle
+│  ├─ shell/           # sidebar, tab bar, theme picker
 │  └─ motion/          # GSAP helpers (reveal, count-up)
 ├─ lib/
 │  ├─ data/            # data layer (dummy data now, Supabase later)

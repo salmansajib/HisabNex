@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Anek_Bangla, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,6 +8,14 @@ import "./globals.css";
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
+});
+
+// Backs up the sans font for the ৳ sign and Bangla text, which it has no glyphs for.
+// Not preloaded: the file is large and only fetched once such a character is on screen.
+const bangla = Anek_Bangla({
+  variable: "--font-bangla",
+  preload: false,
+  adjustFontFallback: false,
 });
 
 const mono = Geist_Mono({
@@ -33,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${sans.variable} ${mono.variable} h-full antialiased`}
+      className={`${sans.variable} ${bangla.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <ThemeProvider>

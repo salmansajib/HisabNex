@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -8,6 +8,8 @@ import { AddCategoryChip, AddCategoryForm } from "@/components/hisab/add-categor
 import { ConfirmDelete } from "@/components/hisab/confirm-delete";
 import { removeCategory } from "@/lib/data/actions";
 import { formatMoney } from "@/lib/format";
+import { button, chip } from "@/lib/ui";
+import { themed } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 export type ManagedCategory = {
@@ -47,14 +49,10 @@ export function CategoryManager({ categories }: { categories: ManagedCategory[] 
             }}
             aria-pressed={editing === c.id}
             aria-label={`Edit ${c.name}`}
-            className={cn(
-              "group flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-              editing === c.id ? "bg-glass-hi ring-2 ring-primary" : "bg-muted hover:bg-glass-hi",
-            )}
+            className={chip(editing === c.id)}
           >
-            <span className="size-2 rounded-full" style={{ background: c.color ?? undefined }} aria-hidden />
+            <span className="size-2 rounded-full" style={{ background: themed(c.color) }} aria-hidden />
             {c.name}
-            <Pencil className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
           </button>
         ))}
         {!adding && (
@@ -88,7 +86,7 @@ export function CategoryManager({ categories }: { categories: ManagedCategory[] 
                     setDeleting(current);
                     setConfirmOpen(true);
                   }}
-                  className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-give transition-colors hover:bg-give/10"
+                  className={cn(button.danger, "px-3")}
                 >
                   <Trash2 className="size-4" aria-hidden />
                   Delete

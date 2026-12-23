@@ -57,6 +57,19 @@ export async function getToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 }
 
+/** The time of day in Bangladesh as a fractional hour, e.g. 13.5 for 1:30 pm. */
+export async function getCurrentHour() {
+  await io();
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+  const [hour, minute] = time.split(":").map(Number);
+  return hour + minute / 60;
+}
+
 // ── Loading ──────────────────────────────────────────────────────────────────
 
 type Snapshot = {

@@ -6,16 +6,15 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { loginSchema, signupSchema } from "@/lib/validations/auth";
+import { changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema } from "@/lib/validations/auth";
 import { safeNext } from "./safe-next";
+import { getCurrentUser, getResetEmail } from "./user";
 
 export type AuthState = {
   /** Shown above the button. */
   error?: string;
-  /** Shown instead of the form, e.g. "check your email". */
-  notice?: string;
   /** Echoed back so the form keeps what was typed (never the password). */
-  values?: { email?: string; fullName?: string };
+  values?: { email?: string };
 };
 
 const text = (form: FormData, key: string) => {
@@ -28,10 +27,11 @@ function explain(error: AuthError): string {
     case "invalid_credentials":
       return "That email and password don’t match.";
     case "email_not_confirmed":
-      return "Confirm your email first: open the link we sent you.";
-    case "user_already_exists":
-    case "email_exists":
-      return "An account with this email already exists. Sign in instead.";
+      return "This account isn’t confirmed yet. Ask the owner to confirm it.";
+    case "user_banned":
+      return "This account no longer has access. Ask the owner if that’s a mistake.";
+    case "same_password":
+      return "Pick a password you aren’t using now.";
     case "weak_password":
       return "Pick a stronger password.";
     case "over_email_send_rate_limit":
@@ -55,42 +55,79 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   redirect(safeNext(text(form, "next")));
 }
 
-export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
-  const values = { email: text(form, "email"), fullName: text(form, "fullName") };
-  const parsed = signupSchema.safeParse({ ...values, password: text(form, "password") });
+export type ChangePasswordState = { error?: string; done?: boolean };
+
+export async function changePassword(_prev: ChangePasswordState, form: FormData): Promise<ChangePasswordState> {
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: text(form, "currentPassword"),
+    newPassword: text(form, "newPassword"),
+    confirmPassword: text(form, "confirmPassword"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+
+  // The email comes from the verified session, never from the form.
+  const user = await getCurrentUser();
+  if (!user?.email) return { error: "Sign in again to change your password." };
+
+  // An open session alone isn't enough: whoever is at the keyboard must know the password.
+  const supabase = await createClient();
+  const { currentPassword, newPassword } = parsed.data;
+  const { error: wrong } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+  if (wrong) {
+    return { error: wrong.code === "invalid_credentials" ? "Your current password isn’t right." : explain(wrong) };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword, current_password: currentPassword });
+  if (error) return { error: explain(error) };
+
+  // Anyone still signed in elsewhere with the old password is signed out.
+  const { error: others } = await supabase.auth.signOut({ scope: "others" });
+  if (others) console.error("changePassword: could not sign out other sessions", others.code);
+
+  return { done: true };
+}
+
+export type ForgotPasswordState = AuthState & { sentTo?: string };
+
+/** Emails a reset link. Never says whether the address has an account. */
+export async function requestPasswordReset(_prev: ForgotPasswordState, form: FormData): Promise<ForgotPasswordState> {
+  const values = { email: text(form, "email") };
+  const parsed = forgotPasswordSchema.safeParse(values);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values };
 
-  const h = await headers();
-  const origin = h.get("origin") ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const next = safeNext(text(form, "next"));
-
+  // Next.js has already checked Origin against the host; Supabase checks it against its redirect list.
+  const origin = (await headers()).get("origin");
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      // Read by the handle_new_user() trigger to fill profiles.full_name.
-      data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
-    },
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: origin ? `${origin}/auth/confirm?next=/reset-password` : undefined,
   });
   if (error) return { error: explain(error), values };
 
-  // With email confirmation on, an existing email comes back as a user with no identities.
-  if (data.user && data.user.identities?.length === 0) {
-    return { error: "An account with this email already exists. Sign in instead.", values };
-  }
+  return { sentTo: parsed.data.email };
+}
 
-  // Email confirmation off: Supabase signs the user in right away.
-  if (data.session) {
-    revalidatePath("/", "layout");
-    redirect(next);
-  }
+export type ResetPasswordState = { error?: string; done?: boolean };
 
-  return {
-    notice: `We sent a confirmation link to ${parsed.data.email}. Open it to finish signing up.`,
-    values,
-  };
+/** Sets a new password after following the emailed link. */
+export async function resetPassword(_prev: ResetPasswordState, form: FormData): Promise<ResetPasswordState> {
+  const parsed = resetPasswordSchema.safeParse({
+    newPassword: text(form, "newPassword"),
+    confirmPassword: text(form, "confirmPassword"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+
+  // Checked here too, not just on the page: actions can be called directly.
+  if (!(await getResetEmail())) return { error: "This reset link has expired. Ask for a new one." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword });
+  if (error) return { error: explain(error) };
+
+  const { error: others } = await supabase.auth.signOut({ scope: "others" });
+  if (others) console.error("resetPassword: could not sign out other sessions", others.code);
+
+  revalidatePath("/", "layout");
+  return { done: true };
 }
 
 export async function signOut() {

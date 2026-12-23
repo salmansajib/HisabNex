@@ -3,6 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import { useState, useTransition } from "react";
+import { button } from "@/lib/ui";
 
 /**
  * The warning shown before ANY delete in HisabNex. Every delete goes through this:
@@ -64,7 +65,7 @@ export function ConfirmDelete({
           </div>
 
           {consequences.length > 0 && (
-            <ul className="flex flex-col gap-1.5 rounded-2xl bg-muted px-4 py-3 text-[13px] font-medium">
+            <ul className="flex flex-col gap-1.5 rounded-lg bg-sunken px-4 py-3 text-[13px] font-medium">
               {consequences.map((c, i) => (
                 <li key={i} className="flex gap-2">
                   <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-give" aria-hidden />
@@ -83,14 +84,14 @@ export function ConfirmDelete({
           <div className="grid grid-cols-2 gap-2">
             <AlertDialogPrimitive.Cancel
               disabled={pending}
-              className="h-12 rounded-full bg-muted text-[15px] font-semibold disabled:opacity-60"
+              className={button.quiet}
             >
               Cancel
             </AlertDialogPrimitive.Cancel>
             <AlertDialogPrimitive.Action
               onClick={confirm}
               disabled={pending}
-              className="h-12 rounded-full bg-give text-[15px] font-bold text-give-foreground transition-transform active:scale-[0.98] disabled:opacity-60"
+              className={button.gave}
             >
               {pending ? "Deleting…" : confirmLabel}
             </AlertDialogPrimitive.Action>

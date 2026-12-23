@@ -4,19 +4,23 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { field, fieldInput, rowTile } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 import { Reveal } from "@/components/motion/reveal";
 import type { ContactWithBalance } from "@/lib/data";
 import { formatMoney, formatShortDate, ledgerEntryLabel } from "@/lib/format";
-import { ContactAvatar } from "./bits";
+import { Card, ContactAvatar, EmptyState, RowAmount, RowText } from "./bits";
+import { Segmented } from "./segmented";
 
 type Filter = "all" | "get" | "give";
 
 export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]; today: string }) {
   const params = useSearchParams();
-  const initial = params.get("filter");
-  const [filter, setFilter] = useState<Filter>(initial === "get" || initial === "give" ? initial : "all");
+  // The URL holds the filter, so the balance tiles can link to it.
+  const param = params.get("filter");
+  const filter: Filter = param === "get" || param === "give" ? param : "all";
+  const setFilter = (f: Filter) => window.history.replaceState(null, "", f === "all" ? "/ledger" : `/ledger?filter=${f}`);
   const [query, setQuery] = useState("");
 
   const visible = useMemo(() => {
@@ -38,9 +42,9 @@ export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]
   ];
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div className="flex flex-col gap-3.5 md:flex-row">
-        <label className="glass flex h-[46px] flex-1 items-center gap-2.5 rounded-full px-4 text-muted-foreground">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 md:flex-row">
+        <label className={cn(field, "md:flex-1")}>
           <Search className="size-[18px]" aria-hidden />
           <span className="sr-only">Search contacts</span>
           <input
@@ -48,68 +52,37 @@ export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name or phone"
-            className="flex-1 bg-transparent text-[15px] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+            className={fieldInput}
           />
         </label>
-        <div role="tablist" aria-label="Filter contacts" className="glass grid h-[46px] grid-cols-3 rounded-full p-1 md:w-[360px]">
-          {tabs.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={filter === t.value}
-              onClick={() => setFilter(t.value)}
-              className={cn(
-                "rounded-full text-[13px] font-semibold transition-colors",
-                filter === t.value ? "bg-glass-hi text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="Filter contacts" options={tabs} value={filter} onChange={setFilter} className="md:w-[360px]" />
       </div>
 
-      <Reveal as="section" className="glass-card rounded-3xl px-3.5 py-0.5" deps={[filter]} stagger={0.04}>
+      <Reveal as="section" className="flex flex-col gap-2" deps={[filter]} stagger={0.04}>
         {visible.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            {contacts.length === 0 ? "No contacts yet. Add the shops and people you deal with." : "No one matches."}
-          </p>
+          <Card>
+            <EmptyState>
+              {contacts.length === 0 ? "No contacts yet. Add the shops and people you deal with." : "No one matches."}
+            </EmptyState>
+          </Card>
         ) : (
           visible.map((c) => {
-            const gets = c.balance >= 0;
             const last = c.lastEntry;
+            const tone = c.balance === 0 ? undefined : c.balance > 0 ? "get" : "give";
             return (
-              <Link
-                key={c.id}
-                href={`/ledger/${c.id}`}
-                data-reveal
-                className="flex h-16 items-center gap-3 border-b border-border last:border-b-0"
-              >
-                <ContactAvatar id={c.id} name={c.name} size={42} />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-[15px] font-semibold">{c.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {last
+              <Link key={c.id} href={`/ledger/${c.id}`} data-reveal className={rowTile}>
+                <ContactAvatar id={c.id} name={c.name} />
+                <RowText
+                  title={c.name}
+                  detail={
+                    last
                       ? `${formatShortDate(last.entry_date, today)} · ${ledgerEntryLabel(last)} ${formatMoney(last.amount)}`
-                      : "No entries yet"}
-                  </span>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  <span className={cn("tabular text-[15px] font-bold", c.balance === 0 ? "" : gets ? "text-get" : "text-give")}>
-                    {formatMoney(c.balance)}
-                  </span>
-                  {c.balance !== 0 && (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                        gets ? "bg-get-soft text-get" : "bg-give-soft text-give",
-                      )}
-                    >
-                      {gets ? "Owes you" : "You owe"}
-                    </span>
-                  )}
-                </div>
+                      : "No entries yet"
+                  }
+                />
+                <RowAmount tone={tone} note={tone ? (tone === "get" ? "Owes you" : "You owe") : "All settled"}>
+                  {formatMoney(c.balance)}
+                </RowAmount>
               </Link>
             );
           })

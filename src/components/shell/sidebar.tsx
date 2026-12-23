@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 import { isActive, NAV_ITEMS } from "./nav";
 import { RailTooltip } from "./rail-tooltip";
-import { ThemeSwitchButton } from "./theme-toggle";
+import { ThemeMenuButton } from "./theme-picker";
 
 /**
  * Slim icon rail (desktop). Flat: card fill and a 1px border, no shadow.
- * The active page is a solid primary square; names show as tooltips on hover and focus.
+ * Every item is a 44px circle with a 20px icon. The active page is solid primary; names show as tooltips on hover and focus.
  * `account` is the signed-in user's avatar and sign-out, rendered on the server.
  */
 export function Sidebar({ account }: { account?: ReactNode }) {
@@ -22,9 +23,9 @@ export function Sidebar({ account }: { account?: ReactNode }) {
       <Link
         href="/dashboard"
         aria-label="HisabNex home"
-        className="group relative mb-4 flex size-10 items-center justify-center rounded-lg bg-brand-gradient text-[17px] font-extrabold"
+        className="group relative mb-4 flex size-11 items-center justify-center rounded-full"
       >
-        H
+        <LogoMark className="h-8 w-auto" />
         <RailTooltip>HisabNex</RailTooltip>
       </Link>
 
@@ -38,7 +39,7 @@ export function Sidebar({ account }: { account?: ReactNode }) {
               aria-label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative flex size-11 items-center justify-center rounded-lg transition-colors",
+                "group relative flex size-11 items-center justify-center rounded-full transition-colors",
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-sunken hover:text-foreground",
@@ -51,8 +52,8 @@ export function Sidebar({ account }: { account?: ReactNode }) {
         })}
       </nav>
 
-      <div className="mt-auto flex flex-col items-center gap-3">
-        <ThemeSwitchButton withTooltip />
+      <div className="mt-auto flex flex-col items-center gap-2">
+        <ThemeMenuButton />
         {account}
       </div>
     </aside>

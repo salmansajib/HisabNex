@@ -1,15 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
 
-import { useQuickAdd } from "@/components/quick-add/quick-add-context";
+import { AddEntryButton } from "@/components/quick-add/add-entry-button";
 import { isActive, NAV_ITEMS } from "./nav";
 
-/** Desktop top bar: the app name, the current page, and the one gradient action. */
+/** Desktop top bar: the app name, the current page, and, except on Home, the add button. */
 export function TopBar() {
   const pathname = usePathname();
-  const { open } = useQuickAdd();
   const page = NAV_ITEMS.find((i) => isActive(pathname, i.href))?.label;
 
   return (
@@ -23,14 +21,8 @@ export function TopBar() {
           </>
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => open()}
-        className="flex h-10 items-center gap-1.5 rounded-lg bg-brand-gradient px-4 text-sm font-semibold transition-[filter] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        <Plus className="size-4" strokeWidth={2.5} aria-hidden />
-        Add entry
-      </button>
+      {/* Home has the button in its greeting row. */}
+      {!isActive(pathname, "/dashboard") && <AddEntryButton />}
     </header>
   );
 }

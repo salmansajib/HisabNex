@@ -11,6 +11,15 @@ export function formatMoney(amount: number, opts: { sign?: "minus" } = {}) {
   return opts.sign === "minus" ? `−${text}` : text;
 }
 
+const money2 = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** A hero amount in two parts, so its decimals can be dimmed: "−৳61,300" and ".63". */
+export function splitMoney(value: number) {
+  const text = `${value < 0 ? "−" : ""}৳${money2.format(Math.abs(value))}`;
+  const dot = text.lastIndexOf(".");
+  return { whole: text.slice(0, dot), fraction: text.slice(dot) };
+}
+
 /** "Today", "Yesterday", or "Mon, 8 Dec". */
 export function formatDayLabel(date: string, today: string) {
   const diff = differenceInCalendarDays(parseISO(today), parseISO(date));
@@ -31,9 +40,11 @@ export function formatMonth(month: string) {
   return format(parseISO(`${month}-01`), "MMMM yyyy");
 }
 
+/** Two letters for a badge: "Shofir Tea stall" gives "ST", "Food" gives "FO", "Tea & snacks" gives "TS". */
 export function initials(name: string) {
-  const parts = name.replace(/\(.*?\)/g, "").trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase();
+  const words = name.replace(/\(.*?\)/g, "").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w));
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "").slice(0, 2);
+  return letters.toUpperCase();
 }
 
 export const paymentMethodLabel: Record<PaymentMethod, string> = {

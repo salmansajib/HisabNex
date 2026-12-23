@@ -5,7 +5,9 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { addCategory, editCategory } from "@/lib/data/actions";
+import { button, chipNew, field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { themed } from "@/lib/themes";
 import { CATEGORY_COLORS, categorySchema } from "@/lib/validations/category";
 
 type NewCategory = { id: string; name: string; color: string | null };
@@ -17,7 +19,7 @@ export function AddCategoryChip({ onClick, className }: { onClick: () => void; c
       type="button"
       onClick={onClick}
       className={cn(
-        "flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-muted-foreground/40 px-3.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground",
+        chipNew,
         className,
       )}
     >
@@ -74,9 +76,9 @@ export function AddCategoryForm({
   };
 
   return (
-    <div className="glass flex flex-col gap-3 rounded-3xl p-4" role="group" aria-label={category ? `Edit ${category.name}` : "New category"}>
-      <label className="flex h-11 items-center gap-2.5 rounded-2xl bg-muted px-3.5">
-        <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+    <div className="glass flex flex-col gap-3 rounded-lg p-4" role="group" data-keyboard-group aria-label={category ? `Edit ${category.name}` : "New category"}>
+      <label className={field}>
+        <span className="size-2.5 shrink-0 rounded-full" style={{ background: themed(color) }} aria-hidden />
         <span className="sr-only">Category name</span>
         <input
           autoFocus
@@ -85,6 +87,7 @@ export function AddCategoryForm({
           aria-readonly={lockName}
           maxLength={60}
           placeholder="Category name"
+          enterKeyHint="done"
           onChange={(e) => {
             setName(e.target.value);
             setError(null);
@@ -99,7 +102,7 @@ export function AddCategoryForm({
               onCancel();
             }
           }}
-          className="flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:text-muted-foreground"
+          className={fieldInput}
         />
       </label>
 
@@ -117,7 +120,7 @@ export function AddCategoryForm({
                 "flex size-7 items-center justify-center rounded-full transition-transform active:scale-90",
                 color === c && "ring-2 ring-primary ring-offset-2 ring-offset-background",
               )}
-              style={{ background: c }}
+              style={{ background: themed(c) }}
             >
               {color === c && <Check className="size-3.5 text-white" aria-hidden />}
             </button>
@@ -131,19 +134,21 @@ export function AddCategoryForm({
         </p>
       )}
 
-      <div className="flex items-center justify-end gap-2">
-        {extra && <div className="mr-auto">{extra}</div>}
-        <button type="button" onClick={onCancel} className="h-9 rounded-full px-4 text-[13px] font-semibold text-muted-foreground">
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={pending}
-          className="h-9 rounded-full bg-primary px-4 text-[13px] font-bold text-primary-foreground disabled:opacity-60"
-        >
-          {category ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add category"}
-        </button>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {extra}
+        <div className="ml-auto flex gap-2">
+          <button type="button" onClick={onCancel} className={button.quiet}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={pending}
+            className={button.primary}
+          >
+            {category ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add category"}
+          </button>
+        </div>
       </div>
     </div>
   );

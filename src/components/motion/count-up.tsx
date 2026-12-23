@@ -2,10 +2,10 @@
 
 import { useRef } from "react";
 
-import { formatMoney } from "@/lib/format";
+import { splitMoney } from "@/lib/format";
 import { gsap, MOTION_OK, useGSAP } from "./gsap";
 
-/** Money that counts up from 0 on mount. Renders the final value on the server and for reduced motion. */
+/** A hero amount with dimmed decimals that counts up from 0 on mount. Renders the final value on the server and for reduced motion. */
 export function CountUp({ value, className, duration = 1.1 }: { value: number; className?: string; duration?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -21,10 +21,10 @@ export function CountUp({ value, className, duration = 1.1 }: { value: number; c
           duration,
           ease: "power3.out",
           onUpdate: () => {
-            el.textContent = formatMoney(Math.round(counter.v));
+            el.textContent = splitMoney(Math.trunc(counter.v)).whole;
           },
           onComplete: () => {
-            el.textContent = formatMoney(value);
+            el.textContent = splitMoney(value).whole;
           },
         });
       });
@@ -33,9 +33,11 @@ export function CountUp({ value, className, duration = 1.1 }: { value: number; c
     { dependencies: [value] },
   );
 
+  const { whole, fraction } = splitMoney(value);
   return (
-    <span ref={ref} className={className}>
-      {formatMoney(value)}
+    <span className={className}>
+      <span ref={ref}>{whole}</span>
+      <span className="opacity-55">{fraction}</span>
     </span>
   );
 }

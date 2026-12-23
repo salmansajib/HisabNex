@@ -1,0 +1,98 @@
+"use client";
+
+import { Check, Palette } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useId, useSyncExternalStore } from "react";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { findTheme, THEMES } from "@/lib/themes";
+import { iconButton } from "@/lib/ui";
+import { cn } from "@/lib/utils";
+import { RailTooltip } from "./rail-tooltip";
+
+const subscribe = () => () => {};
+/** The theme on screen, and a way to change it. Undefined until hydration: the server can't know it. */
+function useColorTheme() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  return { current: mounted ? findTheme(resolvedTheme).id : undefined, setTheme };
+}
+
+/** All themes as small previews, drawn in each theme's own colors. */
+export function ThemePicker({ className }: { className?: string }) {
+  const { current, setTheme } = useColorTheme();
+  const name = useId();
+
+  return (
+    <div role="radiogroup" aria-label="Color theme" className={cn("grid grid-cols-2 gap-2 sm:grid-cols-4", className)}>
+      {THEMES.map((t) => {
+        const selected = t.id === current;
+        return (
+          <label
+            key={t.id}
+            className={cn(
+              "relative flex cursor-pointer flex-col gap-2 rounded-lg border p-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+              selected ? "border-primary ring-1 ring-primary" : "hover:bg-sunken",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={t.id}
+              checked={selected}
+              onChange={() => setTheme(t.id)}
+              className="sr-only"
+            />
+            <span data-theme={t.id} aria-hidden className="flex h-16 flex-col justify-end rounded-md border bg-background p-2">
+              <span className="flex items-center gap-1.5 rounded-sm border bg-card p-1.5">
+                <span className="size-3.5 shrink-0 rounded-full bg-brand-gradient" />
+                <span className="h-1.5 min-w-0 flex-1 rounded-full bg-muted-foreground/50" />
+                <span className="h-3 w-5 shrink-0 rounded-full bg-primary" />
+              </span>
+            </span>
+            <span className="flex h-5 items-center justify-between gap-1 px-0.5 text-[13px] font-semibold">
+              {t.name}
+              {selected && <Check className="size-4 text-primary" strokeWidth={2.5} aria-hidden />}
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The palette button in the sidebar rail: the same themes in a small menu. */
+export function ThemeMenuButton() {
+  const { current, setTheme } = useColorTheme();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label="Color theme" className={cn(iconButton, "group relative")}>
+        <Palette className="size-5" aria-hidden />
+        <RailTooltip>Color theme</RailTooltip>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="right" align="end" sideOffset={12} className="w-44">
+        <DropdownMenuRadioGroup value={current} onValueChange={setTheme}>
+          {THEMES.map((t) => (
+            <DropdownMenuRadioItem key={t.id} value={t.id} className="h-11 gap-2.5 px-2.5 font-semibold">
+              <span
+                data-theme={t.id}
+                aria-hidden
+                className="flex size-5 items-center justify-center rounded-full border border-line-strong bg-background"
+              >
+                <span className="size-2.5 rounded-full bg-primary" />
+              </span>
+              {t.name}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

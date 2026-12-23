@@ -54,9 +54,11 @@ A dashboard combines both, so the user can see their whole money picture at a gl
 ## 3. Features
 
 ### 3.1 Authentication
-- Sign up / sign in with email and password, or a magic link (Supabase Auth).
+- Sign in with email and password (Supabase Auth).
+- Access is private: public sign-up is off in Supabase, and the owner creates each account in the dashboard. See "Managing access" in the README.
+- Users can change their password in Settings, or reset a forgotten one with an emailed link (`/forgot-password`, then `/reset-password`). The Supabase setup is in the README.
 - Protected routes are enforced by `src/proxy.ts` (Next.js 16 renamed `middleware` to `proxy`), so signed-out users are redirected to `/login`.
-- A profile row is created on sign-up (name, default currency).
+- A profile row is created with each new account (name, default currency).
 
 ### 3.2 Credit Ledger
 - **Contacts:** create, edit, archive. Fields: name, phone (optional), note.
@@ -181,7 +183,7 @@ hisabnex/
 │  └─ migrations/            # SQL migrations
 ├─ src/
 │  ├─ app/
-│  │  ├─ (auth)/login/       # sign in / sign up
+│  │  ├─ (auth)/login/       # sign in
 │  │  ├─ (app)/
 │  │  │  ├─ dashboard/
 │  │  │  ├─ ledger/          # contacts list
@@ -209,7 +211,9 @@ hisabnex/
 
 | Route                    | Purpose |
 |--------------------------|---------|
-| `/login`                 | Sign in / sign up |
+| `/login`                 | Sign in |
+| `/forgot-password`       | Ask for a password reset link |
+| `/reset-password`        | Set a new password from the emailed link |
 | `/dashboard`             | Overview cards, recent activity |
 | `/ledger`                | Contacts with balances, totals |
 | `/ledger/[contactId]`    | Contact statement, add entry |
@@ -223,14 +227,22 @@ hisabnex/
 
 **Visual direction: "Frost" liquid glass** (chosen 2026-12-10 from three directions; mockups: https://claude.ai/artifact/UBKnbMr6SjPJFrCaeDnXLN).
 
-| Token        | Light                                   | Dark                                     |
-|--------------|-----------------------------------------|------------------------------------------|
-| Backdrop     | `#eef2f7` + indigo/sky/lilac glows      | `#080b12` + deep blue/teal/violet glows  |
-| Glass        | white 50%, white edge, blur 24 + sat 180% | white 8%, white 16% edge, same blur    |
-| Card (content) | white 74%                             | `rgba(14,17,26,.55)`                     |
-| Accent       | `#2563eb`                               | `#60a5fa`                                |
-| Owes you     | `#047857`                               | `#6ee7b7`                                |
-| You owe      | `#be123c`                               | `#fda4af`                                |
+The app has since moved to a **flat** design (solid cards, 1px borders, no blur) with eight color themes. The colors live in `src/app/globals.css` and the list of themes in `src/lib/themes.ts`.
+
+| Theme    | Saved as   | Page      | Card      | Primary   |
+|----------|------------|-----------|-----------|-----------|
+| Paper    | `light`    | `#efefef` | `#f9f9f9` | `#111111` |
+| Lavender | `lavender` | `#ebe7f5` | `#f8f6fc` | `#6239b5` |
+| Sand     | `sand`     | `#f1e9da` | `#fbf6ec` | `#85480c` |
+| Blossom  | `blossom`  | `#f7e6ec` | `#fdf5f8` | `#a81e6b` |
+| Lime     | `dark`     | `#0a0a0a` | `#1a1a1a` | `#7ed957` |
+| Ocean    | `ocean`    | `#081220` | `#12203a` | `#6cb2ff` |
+| Plum     | `plum`     | `#140a1c` | `#231430` | `#e08bff` |
+| Ember    | `ember`    | `#150d08` | `#251811` | `#ffab4a` |
+
+- Until someone picks a theme, the app matches their device: Paper in light mode, Lime in dark mode. The choice is saved on the device.
+- A theme changes every color. Greens and reds shift shade but stay green and red, because they carry meaning. Saved category colors are tinted when drawn (`themed()` in `themes.ts`), never rewritten.
+- To add a theme: add a block to `globals.css` and an entry to `themes.ts`. If its page is dark, also add it to the `dark` variant in `globals.css` and to `THEMES` in `src/components/ui/chart.tsx`.
 
 - Glass is for the **control layer** (tab bar, sidebar, top bars, sheets, segmented controls, buttons). Lists and numbers sit on calmer `card` surfaces.
 - `prefers-reduced-transparency` swaps glass for solid surfaces.
@@ -239,7 +251,7 @@ hisabnex/
 - Mobile-first layout: bottom nav on mobile, sidebar on desktop.
 - Color for meaning: **green** for "owes you", **red** for "you owe", neutral for expenses.
 - Quick add happens in a shadcn `Dialog` on desktop and a `Drawer` on mobile.
-- Light and dark mode (via `next-themes`).
+- Color themes switch through `next-themes` (`data-theme` on `<html>`).
 - Motion is subtle and respects `prefers-reduced-motion`. All GSAP code runs in client components through `useGSAP`.
 
 ---
@@ -263,8 +275,8 @@ hisabnex/
 
 ### Phase 1: Auth & Schema
 - [ ] SQL migrations (tables, RLS, view, triggers)
-- [ ] Login / sign-up pages
-- [ ] App shell (sidebar / bottom nav, theme toggle)
+- [ ] Login page
+- [ ] App shell (sidebar / bottom nav, theme picker)
 
 ### Phase 2: Credit Ledger
 - [ ] Contacts CRUD
@@ -297,5 +309,5 @@ hisabnex/
 
 
 - ~~Supabase project~~: decided to use placeholders in `.env.local` for now. The proxy skips auth until real keys are set.
-- Auth method: email + password, magic link, or both?
+- ~~Auth method~~: email + password, with accounts created by the owner.
 - Should expenses paid with lent money link to ledger entries? (v1: no, they stay separate.)
