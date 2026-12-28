@@ -1,21 +1,34 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { field, fieldInput, rowTile } from "@/lib/ui";
+import { field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
-import { Reveal } from "@/components/motion/reveal";
 import type { ContactWithBalance } from "@/lib/data";
-import { formatMoney, formatShortDate, ledgerEntryLabel } from "@/lib/format";
-import { Card, ContactAvatar, EmptyState, RowAmount, RowText } from "./bits";
+import { Card, EmptyState } from "./bits";
+import { ContactCard } from "./contact-card";
 import { Segmented } from "./segmented";
 
 type Filter = "all" | "get" | "give";
 
-export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]; today: string }) {
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "get", label: "Owe you" },
+  { value: "give", label: "You owe" },
+];
+
+export function LedgerList({
+  contacts,
+  history,
+  today,
+}: {
+  contacts: ContactWithBalance[];
+  /** Balances at the end of each recent day, by contact id. */
+  history: Record<string, number[]>;
+  today: string;
+}) {
   const params = useSearchParams();
   // The URL holds the filter, so the balance tiles can link to it.
   const param = params.get("filter");
@@ -23,23 +36,19 @@ export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]
   const setFilter = (f: Filter) => window.history.replaceState(null, "", f === "all" ? "/ledger" : `/ledger?filter=${f}`);
   const [query, setQuery] = useState("");
 
+  const onSide = useMemo(
+    () => contacts.filter((c) => filter === "all" || (filter === "get" ? c.balance > 0 : c.balance < 0)),
+    [contacts, filter],
+  );
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return contacts.filter((c) => {
-      if (filter === "get" && c.balance <= 0) return false;
-      if (filter === "give" && c.balance >= 0) return false;
-      if (!q) return true;
-      const digits = q.replace(/\D/g, "");
+    if (!q) return onSide;
+    const digits = q.replace(/\D/g, "");
+    return onSide.filter((c) => {
       const phone = (c.phone ?? "").replace(/\D/g, "");
       return c.name.toLowerCase().includes(q) || (digits.length > 0 && phone.includes(digits));
     });
-  }, [contacts, filter, query]);
-
-  const tabs: { value: Filter; label: string }[] = [
-    { value: "all", label: `All · ${contacts.length}` },
-    { value: "get", label: "Owe you" },
-    { value: "give", label: "You owe" },
-  ];
+  }, [onSide, query]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -55,39 +64,35 @@ export function LedgerList({ contacts, today }: { contacts: ContactWithBalance[]
             className={fieldInput}
           />
         </label>
-        <Segmented label="Filter contacts" options={tabs} value={filter} onChange={setFilter} className="md:w-[360px]" />
+        <Segmented label="Filter contacts" options={FILTERS} value={filter} onChange={setFilter} className="md:w-[360px]" />
       </div>
 
-      <Reveal as="section" className="flex flex-col gap-2" deps={[filter]} stagger={0.04}>
-        {visible.length === 0 ? (
-          <Card>
-            <EmptyState>
-              {contacts.length === 0 ? "No contacts yet. Add the shops and people you deal with." : "No one matches."}
-            </EmptyState>
-          </Card>
-        ) : (
-          visible.map((c) => {
-            const last = c.lastEntry;
-            const tone = c.balance === 0 ? undefined : c.balance > 0 ? "get" : "give";
-            return (
-              <Link key={c.id} href={`/ledger/${c.id}`} data-reveal className={rowTile}>
-                <ContactAvatar id={c.id} name={c.name} />
-                <RowText
-                  title={c.name}
-                  detail={
-                    last
-                      ? `${formatShortDate(last.entry_date, today)} · ${ledgerEntryLabel(last)} ${formatMoney(last.amount)}`
-                      : "No entries yet"
-                  }
-                />
-                <RowAmount tone={tone} note={tone ? (tone === "get" ? "Owes you" : "You owe") : "All settled"}>
-                  {formatMoney(c.balance)}
-                </RowAmount>
-              </Link>
-            );
-          })
-        )}
-      </Reveal>
+      {visible.length === 0 ? (
+        <Card>
+          <EmptyState>
+            {contacts.length === 0 ? "No contacts yet. Add the shops and people you deal with." : "No one matches."}
+          </EmptyState>
+        </Card>
+      ) : (
+        <div className="@container">
+          {/* A new filter brings the cards in again. Searching doesn't: they come and go with every letter. */}
+          <section
+            key={filter}
+            className={cn(
+              "grid gap-2 @[290px]:grid-cols-2 md:gap-4",
+              // Never more columns than people, so a short list still fills the row. Searching keeps the size.
+              onSide.length === 1 && "@[290px]:grid-cols-1",
+              onSide.length > 2 && "@[640px]:grid-cols-3",
+              onSide.length > 6 && "@[1040px]:grid-cols-4",
+              !query && "rise-list",
+            )}
+          >
+            {visible.map((c) => (
+              <ContactCard key={c.id} contact={c} history={history[c.id] ?? []} today={today} />
+            ))}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

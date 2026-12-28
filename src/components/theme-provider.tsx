@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { findTheme, THEME_IDS } from "@/lib/themes";
 
-/** Matches the device (Paper or Lime) until the user picks a theme. */
+/** Matches the device (Mist or Nightfall) until the user picks a theme. */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider

@@ -3,7 +3,9 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Two to four choices in one round track. The selected one sits on a raised pill. */
+import { useGlide } from "@/components/motion/use-glide";
+
+/** Two to four choices in one round track. The selected one sits on a raised pill that slides to the next choice. */
 export function Segmented<T extends string>({
   label,
   options,
@@ -21,11 +23,13 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   const tabs = role === "tablist";
+  const group = useGlide<HTMLDivElement>(value);
   return (
     <div
+      ref={group}
       role={role}
       aria-label={label}
-      className={cn("grid h-11 auto-cols-[minmax(max-content,1fr)] grid-flow-col rounded-full bg-sunken p-1", className)}
+      className={cn("relative isolate grid h-11 auto-cols-[minmax(max-content,1fr)] grid-flow-col rounded-full bg-sunken p-1", className)}
     >
       {options.map(({ value: v, label: text, icon: Icon, disabled, selectedClassName }) => {
         const selected = v === value;
@@ -39,12 +43,15 @@ export function Segmented<T extends string>({
             disabled={disabled}
             onClick={() => onChange(v)}
             className={cn(
-              "flex min-w-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold max-[359px]:text-xs whitespace-nowrap transition-colors disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary",
-              selected ? cn("bg-card text-foreground dark:bg-line-strong/50", selectedClassName) : "text-muted-foreground hover:text-foreground",
+              "relative flex min-w-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold max-[359px]:text-xs whitespace-nowrap transition-colors disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary",
+              selected ? cn("text-foreground", selectedClassName) : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {Icon && <Icon className="size-4" aria-hidden />}
-            {text}
+            {selected && (
+              <span data-marker aria-hidden className="absolute inset-0 origin-top-left rounded-full bg-card dark:bg-line-strong/50" />
+            )}
+            {Icon && <Icon className="z-10 size-4" aria-hidden />}
+            <span className="z-10">{text}</span>
           </button>
         );
       })}

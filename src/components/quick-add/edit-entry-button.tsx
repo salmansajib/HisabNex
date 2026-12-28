@@ -8,15 +8,12 @@ import { useQuickAdd } from "./quick-add-context";
 export function EditEntryButton({
   edit,
   label,
-  reveal = true,
   className,
   children,
 }: {
   edit: EntryEdit;
   /** Read by screen readers, e.g. "Edit: Lunch · ৳850". */
   label: string;
-  /** Joins the parent <Reveal> animation. Off when the row's group already animates. */
-  reveal?: boolean;
   /** `rowTile` or `rowInCard` from "@/lib/ui". */
   className?: string;
   children: React.ReactNode;
@@ -25,7 +22,6 @@ export function EditEntryButton({
   return (
     <button
       type="button"
-      data-reveal={reveal || undefined}
       aria-label={label}
       onClick={() => open({ edit })}
       className={className}

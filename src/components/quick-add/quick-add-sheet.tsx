@@ -31,6 +31,9 @@ const KINDS: { value: EntryKind; label: string; selectedClassName?: string }[] =
   { value: "got", label: "Got money", selectedClassName: "text-get" },
 ];
 
+/** The fields that belong to the kind of entry. They fade in when it changes. */
+const swapped = "flex min-w-0 animate-in flex-col gap-4 duration-200 fade-in-0";
+
 /** One line under the person picker saying when to use each kind. */
 const HINTS: Partial<Record<EntryKind, string>> = {
   credit: "Bought something now, will pay later. It counts as spending today.",
@@ -54,7 +57,7 @@ export function QuickAddSheet() {
     return (
       <Dialog open={isOpen} onOpenChange={setOpen}>
         <DialogContent className="glass-sheet max-h-[calc(100dvh-2rem)] w-full grid-cols-1 gap-0 overflow-y-auto rounded-xl p-6 sm:max-w-md">
-          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <DialogTitle className="mb-4 flex h-9 items-center pr-12 text-lg font-bold">{title}</DialogTitle>
           <DialogDescription className="sr-only">{description}</DialogDescription>
           <Suspense fallback={<FormSkeleton />}>
             <QuickAddForm key={formKey} keypad={false} />
@@ -299,7 +302,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
       )}
 
       {kind === "expense" ? (
-        <>
+        <div key="expense" className={swapped}>
           {categoryPicker}
           <fieldset className="min-w-0">
             <legend className="sr-only">Paid with</legend>
@@ -311,9 +314,9 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
               ))}
             </div>
           </fieldset>
-        </>
+        </div>
       ) : (
-        <>
+        <div key="person" className={swapped}>
           {contactPicker(kind === "credit" ? "Bought from" : kind === "gave" ? "Gave money to" : "Got money from")}
           {kind === "credit" && categoryPicker}
           <div className="-mt-1 flex flex-col items-center gap-1.5 text-center">
@@ -327,7 +330,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
               </p>
             )}
           </div>
-        </>
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2">

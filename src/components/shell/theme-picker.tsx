@@ -3,6 +3,7 @@
 import { Check, Palette } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useId, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { MOTION_OK } from "@/components/motion/gsap";
 import { findTheme, THEMES } from "@/lib/themes";
 import { iconButton } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -21,7 +23,12 @@ const subscribe = () => () => {};
 function useColorTheme() {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  return { current: mounted ? findTheme(resolvedTheme).id : undefined, setTheme };
+  /** Fades to the new colors, where the browser can and the user allows motion. */
+  const change = (id: string) => {
+    if (!document.startViewTransition || !window.matchMedia(MOTION_OK).matches) return setTheme(id);
+    document.startViewTransition(() => flushSync(() => setTheme(id)));
+  };
+  return { current: mounted ? findTheme(resolvedTheme).id : undefined, setTheme: change };
 }
 
 /** All themes as small previews, drawn in each theme's own colors. */
@@ -30,14 +37,14 @@ export function ThemePicker({ className }: { className?: string }) {
   const name = useId();
 
   return (
-    <div role="radiogroup" aria-label="Color theme" className={cn("grid grid-cols-2 gap-2 sm:grid-cols-4", className)}>
+    <div role="radiogroup" aria-label="Color theme" className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", className)}>
       {THEMES.map((t) => {
         const selected = t.id === current;
         return (
           <label
             key={t.id}
             className={cn(
-              "relative flex cursor-pointer flex-col gap-2 rounded-lg border p-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+              "relative flex cursor-pointer flex-col gap-2 rounded-lg border p-2 transition active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
               selected ? "border-primary ring-1 ring-primary" : "hover:bg-sunken",
             )}
           >
@@ -49,8 +56,8 @@ export function ThemePicker({ className }: { className?: string }) {
               onChange={() => setTheme(t.id)}
               className="sr-only"
             />
-            <span data-theme={t.id} aria-hidden className="flex h-16 flex-col justify-end rounded-md border bg-background p-2">
-              <span className="flex items-center gap-1.5 rounded-sm border bg-card p-1.5">
+            <span data-theme={t.id} aria-hidden className="flex h-16 flex-col justify-end rounded-md border bg-background bg-(image:--page-glow) p-2">
+              <span className="flex items-center gap-1.5 rounded-sm glass p-1.5">
                 <span className="size-3.5 shrink-0 rounded-full bg-brand-gradient" />
                 <span className="h-1.5 min-w-0 flex-1 rounded-full bg-muted-foreground/50" />
                 <span className="h-3 w-5 shrink-0 rounded-full bg-primary" />

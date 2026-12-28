@@ -39,7 +39,7 @@ A dashboard combines both, so the user can see their whole money picture at a gl
 | Language       | **TypeScript** (strict)                  | Type safety end to end |
 | Styling        | **Tailwind CSS**                         | Fast, consistent styling |
 | UI components  | **shadcn/ui** (Radix + Tailwind)         | Accessible, customizable components we own |
-| Animation      | **GSAP** (`@gsap/react`)                 | Page transitions, count-up numbers, list reveals |
+| Animation      | CSS, and **GSAP** (`@gsap/react`)        | CSS for cards, lists, charts and dialogs; GSAP for the balance dial, its number and the tab bar |
 | Backend / DB   | **Supabase** (Postgres + Auth + RLS)     | Managed Postgres, built-in auth, row-level security |
 | Supabase SDK   | `@supabase/ssr`, `@supabase/supabase-js` | Cookie-based auth for the App Router |
 | Forms          | `react-hook-form` + `zod`                | Validation shared by client and server |
@@ -88,7 +88,7 @@ A dashboard combines both, so the user can see their whole money picture at a gl
 - Cards: Total receivable · Total payable · This month's expenses · Net position.
 - Recent activity feed (ledger and expenses combined).
 - Quick-add buttons: "+ Ledger entry", "+ Expense".
-- GSAP: numbers count up and cards appear one after another.
+- Motion: cards and lists come in one after another, charts draw themselves, and selections slide to their new place.
 
 ---
 
@@ -196,7 +196,7 @@ hisabnex/
 │  │  ├─ ui/                 # shadcn components
 │  │  ├─ ledger/
 │  │  ├─ expenses/
-│  │  └─ motion/             # GSAP wrappers (FadeIn, CountUp, Stagger)
+│  │  └─ motion/             # useGlide (sliding selection), CountUp, GSAP setup
 │  ├─ lib/
 │  │  ├─ supabase/           # server.ts, client.ts, middleware.ts
 │  │  ├─ validations/        # zod schemas
@@ -227,32 +227,52 @@ hisabnex/
 
 **Visual direction: "Frost" liquid glass** (chosen 2026-12-10 from three directions; mockups: https://claude.ai/artifact/UBKnbMr6SjPJFrCaeDnXLN).
 
-The app has since moved to a **flat** design (solid cards, 1px borders, no blur) with eight color themes. The colors live in `src/app/globals.css` and the list of themes in `src/lib/themes.ts`.
+The app now has six color themes that share one look: neutral cards on a neutral page, one accent (soft, except Nightfall's vivid emerald), soft light in that color behind the page, filled accent shapes that cast light, and charts that glow. There is no blur. The colors live in `src/app/globals.css` and the list of themes in `src/lib/themes.ts`.
 
-| Theme    | Saved as   | Page      | Card      | Primary   |
-|----------|------------|-----------|-----------|-----------|
-| Paper    | `light`    | `#efefef` | `#f9f9f9` | `#111111` |
-| Lavender | `lavender` | `#ebe7f5` | `#f8f6fc` | `#6239b5` |
-| Sand     | `sand`     | `#f1e9da` | `#fbf6ec` | `#85480c` |
-| Blossom  | `blossom`  | `#f7e6ec` | `#fdf5f8` | `#a81e6b` |
-| Lime     | `dark`     | `#0a0a0a` | `#1a1a1a` | `#7ed957` |
-| Ocean    | `ocean`    | `#081220` | `#12203a` | `#6cb2ff` |
-| Plum     | `plum`     | `#140a1c` | `#231430` | `#e08bff` |
-| Ember    | `ember`    | `#150d08` | `#251811` | `#ffab4a` |
+| Theme | Saved as | Accent | Primary | Replaced |
+|---|---|---|---|---|
+| Mist (light) | `light` | Soft blue | `#2b69a8` | Haze |
+| Dawn (light) | `blossom` | Soft lilac | `#8f4c9b` | Noon |
+| Nightfall (dark) | `dark` | Emerald | `#2ee59a` | Aurora |
+| Midnight (dark) | `ocean` | Soft blue | `#8fbcf7` | Dusk |
+| Eclipse (dark) | `plum` | Soft lavender | `#c4adf7` | |
+| Sunset (dark) | `ember` | Soft peach | `#f8b88b` | |
 
-- Until someone picks a theme, the app matches their device: Paper in light mode, Lime in dark mode. The choice is saved on the device.
-- A theme changes every color. Greens and reds shift shade but stay green and red, because they carry meaning. Saved category colors are tinted when drawn (`themed()` in `themes.ts`), never rewritten.
-- To add a theme: add a block to `globals.css` and an entry to `themes.ts`, and copy its colors to `public/offline.html`. If its page is dark, also add it to the `dark` variant in `globals.css` and to `THEMES` in `src/components/ui/chart.tsx`.
+- A theme is two layers: a base shared by all light or all dark themes (page, cards, text, borders), and an accent. The bases stay free of color, because a tinted card makes its accent look dull.
+- Themes are named after times of day and skies, never colors. Some saved ids are older names, kept so nobody loses their choice. A small script in `layout.tsx` moves people who had a replaced theme to its successor (`REPLACED` in `themes.ts`).
+- The light themes fill buttons with a pastel and a dark label. Text in the accent uses a deeper shade (`--primary`), and chart lines, bars and dials one in between (`--mark`). In the dark themes `--mark` is the accent itself.
+- One accent per theme: the page light, buttons, links and charts all use it, and greys do the rest.
+- The accent never looks like the green for "owes you" or the red for "you owe". Nightfall's accent is emerald, so its "owes you" leans lime; Sunset's is peach, so its "you owe" leans pink.
+- Text aims for at least 4.5:1, even over the brightest light.
+- Until someone picks a theme, the app matches their device: Mist in light mode, Nightfall in dark mode. The choice is saved on the device.
+- A theme changes every color. Greens and reds shift shade but stay green and red, because they carry meaning. Saved category colors are tinted when drawn (`themed()` in `themes.ts`), never rewritten. The category ring doesn't use them: its slices are shades of the theme's main color, strongest for the biggest (`chartShade()`).
+- The look comes from effect tokens (`--page-glow`, `--glass-fill`, `--glass-line`, `--card-sheen`, `--card-edge`, `--chart-glow`). The two bases set them, so components never check which theme is on. Dialogs, drawers, menus and the phone's bottom bars stay solid.
+- To add a theme: in `globals.css`, add its id to the light or dark base and give it an accent block; add an entry to `themes.ts` and its accent to `public/offline.html`. If it is dark, also add it to the `dark` variant in `globals.css` and to `THEMES` in `src/components/ui/chart.tsx`.
 
-- Glass is for the **control layer** (tab bar, sidebar, top bars, sheets, segmented controls, buttons). Lists and numbers sit on calmer `card` surfaces.
+- Each screen leads with one lit element: the scale in the net position card on Home, the category ring on Expenses, the balance dial on a contact. `bg-brand-gradient` with `glow-brand` marks the main action, the active page on desktop, the lit day in the week chart, and (without the glow) the newest entry in Recent activity; keep it to those.
+- The net position card is led by its number: large, light (weight 500) and neutral, with a small raised ৳ and no ".00". Under it is a fine tick scale, like the ticks on the balance dial. Its marker rests in the middle when both sides are equal and leans toward the heavier one: "Owed to you" on the left (green), "You owe" on the right (red). The scale has the card's only color.
+- A color with a meaning lights a card, it never fills it: "Owed to you" and "You owe" on Ledger are neutral cards with their green or red in one corner (`tone-card`), behind a neutral amount.
+- The balance dial shows how much of everything given or borrowed has been paid back. A settled contact has a full dial. It fills from empty when the page opens, with the knob, tick marks, percentage and amount moving together.
+- Expenses keeps its summary (ring, calendar, "Paid with") in a side panel that stays in view on desktop, so neither column runs empty. The filters that are on show as chips above the list. The list beside the ring folds after five categories; "Show 2 more" carries the amount of the folded ones, so the list always adds up to the total. Rows sit two side by side where the list is 600px or wider. Phones start with the calendar folded.
+- Recent activity on Home is a timeline: one line, newest first, with an icon for the kind of entry (the same icons as the add buttons) and a title that reads as a sentence (`ledgerEntryTitle()`). Its amounts are neutral, because red and green mean who owes whom, not which way money moved.
+- People on Ledger are cards (`ContactCard`), two to a row on phones and three or four on wider screens, never more columns than people. Each has 14 slim bars from `getDailyBalances()`: the balance at the end of each day, today last and brightest. Bars are measured against that person's own highest day, and take the color of the side the balance was on that day.
+- Top balances on Home are lines from a shared middle (`BalanceLines`): left when they owe you, right when you owe them, the same sides as the net position scale. Length is measured against the biggest balance, with a minimum so the smallest still shows its side. The lines carry the color, so the amounts are neutral.
+- People and shops are circles with initials; categories are rounded squares with an icon (initials when a category has none). Beside a chart that should have the only color, a category is a small neutral circle instead (`CategoryBadge` with `quiet`), as in the monthly spending card on Home.
+- Shares of a total are fine tick meters (`ShareMeter`), in the monthly spending card on Home and in "Paid with" on Expenses: 50 ticks make the whole, the lit ones are the share, and even the smallest share lights one. The card on Home shows the top four categories and puts the rest in one row, "Everything else". It is never called "Other", because that is a real category.
+- Glass is for the **control layer** (tab bar, sidebar, sheets, segmented controls, buttons). Lists and numbers sit on calmer `card` surfaces.
 - `prefers-reduced-transparency` swaps glass for solid surfaces.
 - Font: Inter, tabular numbers for all amounts. Currency: ৳ with South-Asian grouping (৳1,00,000).
 - UI is built first on **dummy data** from `src/lib/data/`; screens never import mock data directly, so Supabase can replace it later.
 - Mobile-first layout: bottom nav on mobile, sidebar on desktop.
+- Charts respond alike: pointing lights up one part, a tap or click keeps it lit, a second tap or Escape lets go. The week chart then links to that day in Expenses (`/expenses?date=YYYY-MM-DD`); the ring, the month calendar and the "Paid with" rows filter the list on Expenses. Whatever hover shows, tap and keyboard must show too.
 - Color for meaning: **green** for "owes you", **red** for "you owe", neutral for expenses.
 - Quick add happens in a shadcn `Dialog` on desktop and a `Drawer` on mobile.
 - Color themes switch through `next-themes` (`data-theme` on `<html>`).
-- Motion is subtle and respects `prefers-reduced-motion`. All GSAP code runs in client components through `useGSAP`.
+- Motion is subtle and is all off with `prefers-reduced-motion` (one rule in the base layer of `globals.css`; code that animates checks `MOTION_OK`).
+  - The moves are utilities in `globals.css`, all on the `ease-glide` curve: `rise` and `rise-list` for cards and lists, `draw` and `sweep` for charts, `appear` for what sits on them, `lean` for the marker on the net position scale. Use these before writing a new one.
+  - Animate `transform` and `opacity`, never width, height or position. Amounts can be read at once: only the chart around them draws.
+  - A selection that moves (sidebar, segmented control, week chart) uses `useGlide`. Everything you press shrinks a little; that is part of the classes in `src/lib/ui.ts`.
+  - GSAP code runs in client components through `useGSAP`.
 
 ---
 
@@ -290,7 +310,7 @@ The app has since moved to a **flat** design (solid cards, 1px borders, no blur)
 
 ### Phase 4: Dashboard & Polish
 - [ ] Dashboard cards + recent activity
-- [ ] GSAP animations
+- [x] Motion across the app (CSS and GSAP)
 - [ ] Empty states, loading skeletons, error handling
 - [ ] Deploy to Vercel
 
