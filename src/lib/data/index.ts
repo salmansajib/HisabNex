@@ -6,6 +6,7 @@
  */
 import "server-only";
 
+import { format, parseISO, subDays } from "date-fns";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -178,6 +179,20 @@ export async function getContactsWithBalances(): Promise<ContactWithBalance[]> {
       (a, b) =>
         (b.lastEntry?.entry_date ?? "").localeCompare(a.lastEntry?.entry_date ?? "") || added(b, a),
     );
+}
+
+/** Each contact's balance at the end of each of the last `days` days, today last. */
+export async function getDailyBalances(days: number): Promise<Record<string, number[]>> {
+  const [s, today] = await Promise.all([load(), getToday()]);
+  const dates = Array.from({ length: days }, (_, i) => format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"));
+  return Object.fromEntries(
+    s.contacts.map((c) => {
+      const entries = s.ledgerEntries.filter((e) => e.contact_id === c.id);
+      const balanceOn = (date: string) => entries.reduce((sum, e) => (e.entry_date <= date ? sum + signed(e) : sum), 0);
+      // To the paisa, so a rounding error in the sum can't show up as a balance.
+      return [c.id, dates.map((date) => Math.round(balanceOn(date) * 100) / 100)];
+    }),
+  );
 }
 
 export async function getLedgerTotals() {

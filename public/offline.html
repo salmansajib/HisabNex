@@ -8,21 +8,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#efefef" />
+    <meta name="theme-color" content="#f1f3f5" />
     <title>Offline · HisabNex</title>
     <style>
-      :root { --page: #efefef; --card: #f9f9f9; --line: #dedede; --ink: #111111; --muted: #5c5c5c; --primary: #111111; --on-primary: #f9f9f9; --accent: #2b983b; color-scheme: light; }
-      [data-theme="lavender"] { --page: #ebe7f5; --card: #f8f6fc; --line: #d6cee8; --ink: #1a1426; --muted: #5b5470; --primary: #6239b5; --on-primary: #f8f6fc; --accent: #6239b5; }
-      [data-theme="sand"] { --page: #f1e9da; --card: #fbf6ec; --line: #dfd2ba; --ink: #221a0e; --muted: #665a45; --primary: #85480c; --on-primary: #fbf6ec; --accent: #85480c; }
-      [data-theme="blossom"] { --page: #f7e6ec; --card: #fdf5f8; --line: #eacbd7; --ink: #2a111c; --muted: #704f5d; --primary: #a81e6b; --on-primary: #fdf5f8; --accent: #a81e6b; }
-      [data-theme="dark"] { --page: #0a0a0a; --card: #1a1a1a; --line: #2e2e2e; --ink: #f2f2f2; --muted: #a3a3a3; --primary: #7ed957; --on-primary: #0a0a0a; --accent: #7ed957; color-scheme: dark; }
-      [data-theme="ocean"] { --page: #081220; --card: #12203a; --line: #263a5e; --ink: #edf3fb; --muted: #9fb0c9; --primary: #6cb2ff; --on-primary: #081220; --accent: #6cb2ff; color-scheme: dark; }
-      [data-theme="plum"] { --page: #140a1c; --card: #231430; --line: #432b59; --ink: #f6eefb; --muted: #b9a5c9; --primary: #e08bff; --on-primary: #180a20; --accent: #e08bff; color-scheme: dark; }
-      [data-theme="ember"] { --page: #150d08; --card: #251811; --line: #463022; --ink: #faf0e6; --muted: #c2a994; --primary: #ffab4a; --on-primary: #1a0e05; --accent: #ffab4a; color-scheme: dark; }
+      :root { --page: #f1f3f5; --card: #fcfcfd; --line: #dde1e6; --ink: #14181c; --muted: #545e68; --primary: #2b69a8; --on-primary: #fcfcfd; --accent: var(--primary); color-scheme: light; }
+      [data-theme="blossom"] { --primary: #8f4c9b; }
+      [data-theme="dark"], [data-theme="ocean"], [data-theme="plum"], [data-theme="ember"] { --page: #07090b; --card: #14181c; --line: #293036; --ink: #f3f6f7; --muted: #a5afb6; color-scheme: dark; }
+      [data-theme="dark"] { --primary: #2ee59a; --on-primary: #04120c; }
+      [data-theme="ocean"] { --primary: #8fbcf7; --on-primary: #0a1c33; }
+      [data-theme="plum"] { --primary: #c4adf7; --on-primary: #1d1136; }
+      [data-theme="ember"] { --primary: #f8b88b; --on-primary: #2e1605; }
 
       * { box-sizing: border-box; margin: 0; }
       body { display: flex; min-height: 100dvh; align-items: center; justify-content: center; padding: 40px 20px; background: var(--page); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
-      main { display: flex; width: 100%; max-width: 384px; flex-direction: column; gap: 16px; align-items: center; padding: 32px 24px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-align: center; }
+      main { display: flex; width: 100%; max-width: 384px; flex-direction: column; gap: 16px; align-items: center; padding: 32px 24px 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); text-align: center; }
       svg { height: 48px; }
       h1 { font-size: 24px; letter-spacing: -0.025em; }
       p { font-size: 14px; line-height: 1.5; color: var(--muted); }
@@ -36,6 +35,8 @@
         try {
           theme = localStorage.getItem("theme");
         } catch (e) {}
+        // Themes that were replaced, as in src/lib/themes.ts.
+        theme = { lavender: "light", sand: "blossom", nightfall: "dark", aurora: "dark", dusk: "ocean" }[theme] || theme;
         if (!theme || theme === "system") {
           theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }

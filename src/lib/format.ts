@@ -20,6 +20,9 @@ export function splitMoney(value: number) {
   return { whole: text.slice(0, dot), fraction: text.slice(dot) };
 }
 
+/** A part of a whole, 0 to 1: "35%", or "<1%" when it would round to nothing. */
+export const formatShare = (share: number) => (share > 0 && share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`);
+
 /** "Today", "Yesterday", or "Mon, 8 Dec". */
 export function formatDayLabel(date: string, today: string) {
   const diff = differenceInCalendarDays(parseISO(today), parseISO(date));
@@ -66,6 +69,13 @@ export function ledgerEntryLabel(entry: { type: "gave" | "got"; purchase: unknow
   if (entry.purchase) return "Bought on credit";
   if (entry.type === "gave") return entry.balanceBefore < 0 ? "You paid back" : "You lent";
   return entry.balanceBefore > 0 ? "They paid you back" : "You borrowed";
+}
+
+/** The same as `ledgerEntryLabel`, as a sentence with the name: "Paid City Grocery". */
+export function ledgerEntryTitle(entry: Parameters<typeof ledgerEntryLabel>[0], name: string) {
+  if (entry.purchase) return `Bought at ${name}`;
+  if (entry.type === "gave") return entry.balanceBefore < 0 ? `Paid ${name}` : `Lent to ${name}`;
+  return entry.balanceBefore > 0 ? `${name} paid you` : `Borrowed from ${name}`;
 }
 
 /** "Owes you ৳500", "You owe ৳170" or "All settled". */

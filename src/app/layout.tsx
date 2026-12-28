@@ -5,6 +5,7 @@ import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { MOVE_REPLACED_THEMES } from "@/lib/themes";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -32,8 +33,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#efefef" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f3f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#07090b" },
   ],
   viewportFit: "cover",
 };
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sans.variable} ${bangla.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <script dangerouslySetInnerHTML={{ __html: MOVE_REPLACED_THEMES }} />
         <ThemeProvider>
           {children}
           <OfflineBanner />

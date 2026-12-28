@@ -34,7 +34,7 @@ async function SettingsContent() {
       <PageHeader title="Settings" />
 
       {/* Wide screens: preferences on the left, the (long) contact list on the right. */}
-      <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+      <div className="rise-list grid gap-4 xl:grid-cols-2 xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <Card title="Account">
             <Suspense fallback={<AccountCardSkeleton />}>

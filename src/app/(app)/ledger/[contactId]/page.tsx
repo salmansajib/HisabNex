@@ -3,13 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { format, parseISO } from "date-fns";
-import { BellRing, ChevronLeft, MoreHorizontal, Phone, Share } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BellRing, ChevronLeft, ListOrdered, MoreHorizontal, Phone, Share } from "lucide-react";
 import { button, iconButton, rowTile } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
-import { ContactAvatar, RowAmount, RowText } from "@/components/hisab/bits";
-import { CountUp } from "@/components/motion/count-up";
-import { Reveal } from "@/components/motion/reveal";
+import { BalanceDial } from "@/components/hisab/balance-dial";
+import { RowAmount, RowText } from "@/components/hisab/bits";
 import { EditEntryButton } from "@/components/quick-add/edit-entry-button";
 import { EntryActionBar } from "@/components/quick-add/quick-actions";
 import { getContact, getStatement } from "@/lib/data";
@@ -31,7 +30,7 @@ export function generateStaticParams() {
 
 export default function ContactPage({ params }: PageProps<"/ledger/[contactId]">) {
   return (
-    <Suspense fallback={<div className="glass h-56 animate-pulse rounded-xl" />}>
+    <Suspense fallback={<div className="glass-card h-56 animate-pulse rounded-xl" />}>
       <ContactStatement params={params} />
     </Suspense>
   );
@@ -43,40 +42,57 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
   const [contact, rows] = await Promise.all([getContact(contactId), getStatement(contactId)]);
   if (!contact) notFound();
 
-  const gets = contact.balance >= 0;
+  const sum = (type: "gave" | "got") => rows.reduce((s, r) => (r.type === type ? s + r.amount : s), 0);
+  const [gave, got] = [sum("gave"), sum("got")];
   const first = rows.at(-1);
   const due = rows.find((r) => r.due_date)?.due_date;
 
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-0">
-      <header className="glass flex h-16 items-center gap-2 rounded-xl px-2">
-        <Link href="/ledger" aria-label="Back to ledger" className={iconButton}>
+      <header className="flex min-h-11 items-center gap-3">
+        <Link href="/ledger" aria-label="Back to ledger" className={cn(iconButton, "glass text-foreground")}>
           <ChevronLeft className="size-5" strokeWidth={2.2} aria-hidden />
         </Link>
-        <ContactAvatar id={contact.id} name={contact.name} />
-        <div className="ml-1 flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="truncate text-[15px] font-bold">{contact.name}</h1>
-          <span className="truncate text-xs text-muted-foreground">{contact.phone ?? "No phone number"}</span>
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center">
+          <h1 className="max-w-full truncate text-[17px] leading-6 font-bold">{contact.name}</h1>
+          <span className="max-w-full truncate text-xs text-muted-foreground">{contact.phone ?? "No phone number"}</span>
         </div>
-        <button type="button" aria-label="More options" className={iconButton}>
+        <button type="button" aria-label="More options" className={cn(iconButton, "glass text-foreground")}>
           <MoreHorizontal className="size-5" aria-hidden />
         </button>
       </header>
 
       <div className="grid gap-4 md:grid-cols-[1fr_1.2fr] md:items-start">
         <div className="flex flex-col gap-4 md:sticky md:top-8">
-          <section className="glass flex flex-col gap-3 rounded-xl p-4">
-            <div className="flex flex-col gap-1">
-              <span className={cn("text-[13px] font-semibold", contact.balance === 0 ? "text-muted-foreground" : gets ? "text-get" : "text-give")}>
-                {contact.balance === 0 ? "All settled" : gets ? `${contact.name} owes you` : `You owe ${contact.name}`}
-              </span>
-              <CountUp value={Math.abs(contact.balance)} className="tabular text-[40px] leading-[44px] font-extrabold tracking-tight" />
-              <span className="text-[13px] text-muted-foreground">
-                {due ? `Due ${format(parseISO(due), "d MMM")} · ` : ""}
-                {rows.length} {rows.length === 1 ? "entry" : "entries"}
-                {first ? ` since ${format(parseISO(first.entry_date), "d MMM")}` : ""}
-              </span>
-            </div>
+          <section aria-label="Balance" className="flex flex-col gap-4">
+            <BalanceDial
+              balance={contact.balance}
+              gave={gave}
+              got={got}
+              label={contact.balance === 0 ? "All settled" : contact.balance > 0 ? "Owes you" : "You owe"}
+            />
+            {(first || due) && (
+              <p className="text-center text-[13px] text-muted-foreground">
+                {[due && `Due ${format(parseISO(due), "d MMM")}`, first && `Since ${format(parseISO(first.entry_date), "d MMM yyyy")}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+            <dl className="grid grid-cols-3 gap-2">
+              {[
+                { label: "You gave", value: formatMoney(gave), icon: ArrowUpRight, tone: "text-give" },
+                { label: "You got", value: formatMoney(got), icon: ArrowDownLeft, tone: "text-get" },
+                { label: "Entries", value: rows.length, icon: ListOrdered, tone: "text-primary" },
+              ].map(({ label, value, icon: Icon, tone }) => (
+                <div key={label} className="glass-card flex min-w-0 flex-col gap-1 rounded-xl px-3 py-3 max-[359px]:px-2">
+                  <dt className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground max-[359px]:gap-1">
+                    <Icon className={cn("size-4 shrink-0 max-[359px]:size-3.5", tone)} strokeWidth={2.3} aria-hidden />
+                    {label}
+                  </dt>
+                  <dd className="tabular truncate text-[17px] font-bold tracking-tight">{value}</dd>
+                </div>
+              ))}
+            </dl>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { label: "Remind", icon: BellRing },
@@ -100,7 +116,7 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
             <h2 className="text-[15px] font-bold">Statement</h2>
             <span className="text-xs font-semibold text-muted-foreground">Running balance</span>
           </div>
-          <Reveal as="section" className="flex flex-col gap-2" stagger={0.05}>
+          <section className="rise-list flex flex-col gap-2">
             {rows.map((r) => {
               const gave = r.type === "gave";
               const tone = r.purchase ? undefined : gave ? "give" : "get";
@@ -126,7 +142,7 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
                 </EditEntryButton>
               );
             })}
-          </Reveal>
+          </section>
         </div>
       </div>
 

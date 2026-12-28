@@ -3,7 +3,7 @@ import { AddEntryButton } from "@/components/quick-add/add-entry-button";
 import { getFirstName, getGreeting } from "@/lib/greeting";
 
 /**
- * Dashboard header: the date and a greeting that follows the time of day.
+ * The top of Home: the date and a greeting that follows the time of day.
  * On phones the logo mark leads it and the tab bar adds entries; from `md` up the
  * sidebar carries the logo, and the add button sits on the right instead.
  */

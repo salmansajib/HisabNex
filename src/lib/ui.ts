@@ -1,8 +1,9 @@
 /**
  * Shared class names, so the same kind of element looks the same on every screen.
  *
- * Shapes: cards, lists and dialogs are rounded-xl (14px); tiles inside a card are
- * rounded-lg (10px); anything you press or type in is fully round.
+ * Shapes: cards, lists and dialogs are rounded-xl (18px); tiles inside a card are
+ * rounded-lg (13px); anything you press or type in is fully round.
+ * Press: everything you press shrinks a little, big things less than small ones.
  * Sizes: controls are 44px tall (h-11), chips 36px (h-9), list rows 64px (h-16).
  */
 
@@ -15,7 +16,7 @@ export const button = {
   primary: `${BUTTON} bg-primary text-primary-foreground`,
   gave: `${BUTTON} bg-give text-give-foreground`,
   got: `${BUTTON} bg-get text-get-foreground`,
-  gradient: `${BUTTON} bg-brand-gradient hover:brightness-105`,
+  gradient: `${BUTTON} bg-brand-gradient glow-brand hover:brightness-105`,
   /** On the page background. */
   surface: `${BUTTON} glass hover:bg-sunken`,
   /** Inside a card. */
@@ -25,7 +26,7 @@ export const button = {
 };
 
 /** A round button with only an icon. Add an aria-label. */
-export const iconButton = `flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-sunken hover:text-foreground ${FOCUS}`;
+export const iconButton = `flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition active:scale-[0.94] hover:bg-sunken hover:text-foreground ${FOCUS}`;
 
 /** A small text link, such as "Forgot password?" under a field. */
 export const textLink = `rounded-full px-1 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`;
@@ -38,7 +39,7 @@ export const field =
 export const fieldInput =
   "min-w-0 flex-1 bg-transparent text-[15px] font-medium pointer-coarse:text-base text-foreground outline-none placeholder:text-muted-foreground";
 
-const CHIP = `flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${FOCUS}`;
+const CHIP = `flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition active:scale-[0.96] ${FOCUS}`;
 
 /** A pill for picking or filtering. The selected one is solid. */
 export const chip = (selected = false) =>
@@ -47,7 +48,7 @@ export const chip = (selected = false) =>
 /** The dashed "New …" chip at the end of a chip row. */
 export const chipNew = `${CHIP} border border-dashed border-muted-foreground/40 text-muted-foreground hover:text-foreground`;
 
-const ROW = `flex h-16 w-full items-center gap-3 text-left transition-colors hover:bg-sunken ${FOCUS}`;
+const ROW = `flex h-16 w-full items-center gap-3 text-left transition active:scale-[0.985] hover:bg-sunken ${FOCUS}`;
 
 /** A list row that is its own tile on the page. Stack them with gap-2. */
 export const rowTile = `${ROW} glass rounded-xl px-3.5`;

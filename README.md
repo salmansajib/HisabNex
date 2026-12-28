@@ -13,7 +13,7 @@ HisabNex keeps track of who owes you money, whom you owe, and where your money g
 - **Contact statements:** a full history for each contact with a running balance.
 - **Expenses:** track daily spending by category and payment method (cash, card, mobile wallet, bank, or on credit), with monthly totals and charts.
 - **Dashboard:** summary cards, recent activity, and quick-add buttons.
-- **Color themes:** eight to choose from (four light, four dark), in a flat design built mobile-first (bottom tab bar on phones, sidebar on desktop), with subtle GSAP motion that respects `prefers-reduced-motion`.
+- **Color themes:** six to choose from (two light, four dark), each with one accent on neutral cards: soft, except Nightfall's vivid emerald. Built mobile-first (bottom tab bar on phones, sidebar on desktop), with subtle motion that respects `prefers-reduced-motion`.
 - **Installable (PWA):** add it to a phone's home screen from **Settings → Install app**. Long-press the icon to add an entry straight away.
 - **BDT by default:** amounts are shown as ৳ with South Asian digit grouping (৳1,00,000).
 
@@ -23,7 +23,7 @@ HisabNex keeps track of who owes you money, whom you owe, and where your money g
 |------------|--------|
 | Framework  | [Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript |
 | Styling    | Tailwind CSS v4, [shadcn/ui](https://ui.shadcn.com) (Radix) |
-| Animation  | GSAP (`@gsap/react`) |
+| Animation  | CSS and GSAP (`@gsap/react`) |
 | Forms      | react-hook-form + zod |
 | Charts     | Recharts |
 | Backend    | [Supabase](https://supabase.com) (Postgres, Auth, row-level security) |
@@ -144,7 +144,7 @@ src/
 │  ├─ hisab/           # ledger and expense views and managers
 │  ├─ quick-add/       # quick-add sheet (dialog on desktop, drawer on mobile)
 │  ├─ shell/           # sidebar, tab bar, theme picker
-│  └─ motion/          # GSAP helpers (reveal, count-up)
+│  └─ motion/          # Sliding selection, count-up, GSAP setup
 ├─ lib/
 │  ├─ data/            # data layer (dummy data now, Supabase later)
 │  ├─ supabase/        # browser/server clients, proxy helper

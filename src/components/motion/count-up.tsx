@@ -13,20 +13,26 @@ export function CountUp({ value, className, duration = 1.1 }: { value: number; c
     () => {
       const el = ref.current;
       if (!el) return;
+      const finish = () => {
+        el.textContent = splitMoney(value).whole;
+      };
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const counter = { v: 0 };
-        gsap.to(counter, {
+        const count = gsap.to(counter, {
           v: value,
           duration,
           ease: "power3.out",
           onUpdate: () => {
             el.textContent = splitMoney(Math.trunc(counter.v)).whole;
           },
-          onComplete: () => {
-            el.textContent = splitMoney(value).whole;
-          },
+          onComplete: finish,
         });
+        // Undoing the count would leave a 0 on screen.
+        return () => {
+          count.kill();
+          finish();
+        };
       });
       return () => mm.revert();
     },

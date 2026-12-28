@@ -169,8 +169,8 @@ export function AddContactButton() {
       {isDesktop ? (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="glass-sheet w-full grid-cols-1 gap-4 rounded-xl p-6 sm:max-w-md">
-            <div className="flex flex-col gap-1">
-              <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
+            <div className="flex flex-col gap-1 pr-12">
+              <DialogTitle className="flex min-h-9 items-center text-lg font-bold">{title}</DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
             </div>
             {form}

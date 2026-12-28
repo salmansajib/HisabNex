@@ -10,7 +10,7 @@ import { gsap, MOTION_OK, useGSAP } from "@/components/motion/gsap";
 import { useQuickAdd } from "@/components/quick-add/quick-add-context";
 import { isActive, NAV_ITEMS } from "./nav";
 
-/** Floating glass tab bar (mobile). The active highlight moves like a droplet. */
+/** Floating tab bar (mobile) with a raised add button. The light behind the active tab moves like a droplet. */
 export function TabBar() {
   const pathname = usePathname();
   const { open } = useQuickAdd();
@@ -79,19 +79,19 @@ export function TabBar() {
     <nav
       ref={navRef}
       aria-label="Main"
-      className="glass fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-[68px] w-[min(350px,calc(100%-2.5rem))] items-center justify-between rounded-full p-1.5 md:hidden"
+      className="glass-float fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-[68px] w-[min(350px,calc(100%-2.5rem))] items-center justify-between rounded-[26px] p-1.5 md:hidden"
     >
       <span
         ref={blobRef}
         aria-hidden
-        className="invisible absolute top-[5px] left-0 h-14 w-[62px] rounded-full bg-sunken"
+        className="invisible absolute top-[5px] left-0 h-14 w-[62px] bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--primary)_26%,transparent),transparent)]"
       />
       {left.map(tab)}
       <button
         type="button"
         onClick={() => open()}
         aria-label="Add entry"
-        className="relative z-10 flex size-[54px] shrink-0 items-center justify-center rounded-full bg-brand-gradient transition-transform active:scale-95"
+        className="relative z-10 flex size-[60px] shrink-0 -translate-y-3 items-center justify-center rounded-full bg-brand-gradient glow-brand transition-transform active:scale-95"
       >
         <Plus className="size-6" strokeWidth={2.4} aria-hidden />
       </button>

@@ -6,7 +6,6 @@ import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TabBar } from "@/components/shell/tab-bar";
-import { TopBar } from "@/components/shell/top-bar";
 import { getCategories, getContactsWithBalances, getToday } from "@/lib/data";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -30,11 +29,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           }
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-5 px-5 pt-6 pb-36 md:px-8 md:pt-5 md:pb-8">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5">
-            <TopBar />
-            <main className="min-w-0">{children}</main>
-          </div>
+        <div className="min-w-0 flex-1 px-5 pt-6 pb-36 md:px-8 md:pt-8 md:pb-8">
+          <main className="mx-auto w-full max-w-[1440px] min-w-0">{children}</main>
         </div>
       </div>
       <TabBar />
