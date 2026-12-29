@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <div aria-hidden className="app-backdrop fixed inset-0 -z-10" />
-      <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+      <main className="flex min-h-dvh items-center justify-center px-4 py-10">
         <div className="rise glass-card flex w-full max-w-sm flex-col gap-6 rounded-xl p-6">
           <Logo className="text-[26px]" />
           {/* The form reads ?next= with useSearchParams(), which needs a boundary with Cache Components. */}

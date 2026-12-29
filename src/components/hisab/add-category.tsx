@@ -4,13 +4,15 @@ import { Check, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { CategoryIcon } from "@/components/hisab/bits";
+import { CATEGORY_ICONS, suggestIcon } from "@/lib/category-icons";
 import { addCategory, editCategory } from "@/lib/data/actions";
 import { button, chipNew, field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { themed } from "@/lib/themes";
 import { CATEGORY_COLORS, categorySchema } from "@/lib/validations/category";
 
-type NewCategory = { id: string; name: string; color: string | null };
+type NewCategory = { id: string; name: string; color: string | null; icon: string | null };
 
 /** The chip that opens the add-category form. */
 export function AddCategoryChip({ onClick, className }: { onClick: () => void; className?: string }) {
@@ -55,11 +57,14 @@ export function AddCategoryForm({
   const [color, setColor] = useState<string>(
     category?.color ?? CATEGORY_COLORS.find((c) => !used.has(c)) ?? CATEGORY_COLORS[0],
   );
+  // Undefined until the user picks one: a new category then follows the name as it is typed.
+  const [pickedIcon, setPickedIcon] = useState<string | null | undefined>(category ? category.icon : undefined);
+  const icon = pickedIcon === undefined ? suggestIcon(name) : pickedIcon;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const save = () => {
-    const parsed = categorySchema.safeParse({ name, color });
+    const parsed = categorySchema.safeParse({ name, color, icon });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the form");
       return;
@@ -78,7 +83,9 @@ export function AddCategoryForm({
   return (
     <div className="glass flex flex-col gap-3 rounded-lg p-4" role="group" data-keyboard-group aria-label={category ? `Edit ${category.name}` : "New category"}>
       <label className={field}>
-        <span className="size-2.5 shrink-0 rounded-full" style={{ background: themed(color) }} aria-hidden />
+        <span className="flex shrink-0" style={{ color: themed(color) }}>
+          {icon || name.trim() ? <CategoryIcon name={name} icon={icon} /> : <span aria-hidden className="mx-1 size-2.5 rounded-full bg-current" />}
+        </span>
         <span className="sr-only">Category name</span>
         <input
           autoFocus
@@ -106,8 +113,33 @@ export function AddCategoryForm({
         />
       </label>
 
+      <fieldset className="min-w-0">
+        <legend className="mb-2 flex w-full justify-between gap-2 text-xs font-semibold text-muted-foreground">
+          <span>Icon</span>
+          <span aria-live="polite">{icon ? CATEGORY_ICONS[icon]?.label : "Initials"}</span>
+        </legend>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-0.5">
+          {[null, ...Object.keys(CATEGORY_ICONS)].map((key) => (
+            <button
+              key={key ?? "initials"}
+              type="button"
+              onClick={() => setPickedIcon(key)}
+              aria-pressed={icon === key}
+              aria-label={key ? CATEGORY_ICONS[key].label : "No icon, use initials"}
+              title={key ? CATEGORY_ICONS[key].label : "Initials"}
+              className={cn(
+                "flex h-10 items-center justify-center rounded-lg transition active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-primary",
+                icon === key ? "bg-sunken text-primary dark:bg-foreground/10" : "text-muted-foreground hover:bg-sunken hover:text-foreground dark:hover:bg-foreground/5",
+              )}
+            >
+              {key ? <CategoryIcon icon={key} /> : <span className="text-[13px] font-bold">Aa</span>}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <fieldset>
-        <legend className="sr-only">Color</legend>
+        <legend className="mb-2 text-xs font-semibold text-muted-foreground">Color</legend>
         <div className="flex flex-wrap gap-2">
           {CATEGORY_COLORS.map((c) => (
             <button

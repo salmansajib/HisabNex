@@ -1,10 +1,10 @@
 import { LogOut, MonitorSmartphone } from "lucide-react";
 
+import { AccountMenu } from "@/components/auth/account-menu";
 import { ChangePassword } from "@/components/auth/change-password";
 import { signOut, signOutEverywhere } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/user";
-import { RailTooltip } from "@/components/shell/rail-tooltip";
-import { button, iconButton } from "@/lib/ui";
+import { button } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 const initials = (s: string) =>
@@ -17,7 +17,7 @@ const initials = (s: string) =>
 
 /**
  * Who is signed in, plus Sign out. Reads the session, so render it inside <Suspense>.
- * `compact` is the slim sidebar rail version (avatar over a sign-out button);
+ * `compact` is the sidebar version, a button that opens the account menu;
  * the full one sits in Settings and can also change the password.
  */
 export async function AccountCard({ compact = false }: { compact?: boolean }) {
@@ -26,25 +26,7 @@ export async function AccountCard({ compact = false }: { compact?: boolean }) {
   const label = user.name ?? user.email;
 
   if (compact) {
-    return (
-      <div className="flex flex-col items-center gap-2">
-        <span className="group relative flex size-11 items-center justify-center rounded-full bg-primary-soft text-[13px] font-bold text-foreground">
-          <span className="sr-only">Signed in as {label}</span>
-          <span aria-hidden>{initials(label)}</span>
-          <RailTooltip>{label}</RailTooltip>
-        </span>
-        <form action={signOut}>
-          <button
-            type="submit"
-            aria-label="Sign out"
-            className={cn(iconButton, "group relative")}
-          >
-            <LogOut className="size-5" aria-hidden />
-            <RailTooltip>Sign out</RailTooltip>
-          </button>
-        </form>
-      </div>
-    );
+    return <AccountMenu label={label} email={user.email} initials={initials(label)} />;
   }
 
   return (
@@ -84,5 +66,5 @@ export async function AccountCard({ compact = false }: { compact?: boolean }) {
 }
 
 export function AccountCardSkeleton({ compact = false }: { compact?: boolean }) {
-  return <div className={cn("animate-pulse rounded-full bg-sunken", compact ? "size-11" : "h-10")} />;
+  return <div className={cn("animate-pulse rounded-full bg-sunken", compact ? "size-11 lg:h-13 lg:w-full lg:rounded-lg" : "h-10")} />;
 }

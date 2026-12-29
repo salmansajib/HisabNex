@@ -53,12 +53,15 @@ export function AddContactForm({
   onCancel,
   bare = false,
   autoFocus = true,
+  focus = "name",
 }: {
   contact?: EditableContact;
   onAdded: (contact: NewContact) => void;
   onCancel: () => void;
   bare?: boolean;
   autoFocus?: boolean;
+  /** The field that `autoFocus` goes to. */
+  focus?: "name" | "phone";
 }) {
   const [name, setName] = useState(contact?.name ?? "");
   const [phone, setPhone] = useState(contact?.phone ?? "");
@@ -102,12 +105,12 @@ export function AddContactForm({
       <label className={field}>
         <Store className="size-[18px] shrink-0" aria-hidden />
         <span className="sr-only">Name</span>
-        <input autoFocus={autoFocus} value={name} maxLength={80} placeholder="Shop or person’s name" onChange={edit(setName)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
+        <input autoFocus={autoFocus && focus === "name"} value={name} maxLength={80} placeholder="Shop or person’s name" onChange={edit(setName)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
       </label>
       <label className={field}>
         <Phone className="size-[18px] shrink-0" aria-hidden />
         <span className="sr-only">Phone (optional)</span>
-        <input type="tel" inputMode="tel" value={phone} maxLength={20} placeholder="Phone (optional)" onChange={edit(setPhone)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
+        <input autoFocus={autoFocus && focus === "phone"} type="tel" inputMode="tel" value={phone} maxLength={20} placeholder="Phone (optional)" onChange={edit(setPhone)} onKeyDown={keys} enterKeyHint="done" className={fieldInput} />
       </label>
       <label className={field}>
         <NotebookPen className="size-[18px] shrink-0" aria-hidden />
@@ -138,10 +141,54 @@ export function AddContactForm({
   );
 }
 
+/**
+ * Something about a contact in a dialog on desktop and a drawer on phones.
+ * The content mounts on open, so a form in it starts fresh each time.
+ */
+export function ContactSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  children: (isDesktop: boolean) => React.ReactNode;
+}) {
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const content = open && children(isDesktop);
+
+  return isDesktop ? (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="glass-sheet w-full grid-cols-1 gap-4 rounded-xl p-6 sm:max-w-md">
+        <div className="flex flex-col gap-1 pr-12">
+          <DialogTitle className="flex min-h-9 items-center text-lg font-bold">{title}</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
+        </div>
+        {content}
+      </DialogContent>
+    </Dialog>
+  ) : (
+    <Drawer open={open} onOpenChange={onOpenChange} autoFocus>
+      <DrawerContent className="glass-sheet border-x-0 border-b-0">
+        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col gap-1">
+            <DrawerTitle className="text-lg font-bold">{title}</DrawerTitle>
+            <DrawerDescription className="text-sm text-muted-foreground">{description}</DrawerDescription>
+          </div>
+          {content}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
 /** Ledger header: the person-plus button and the sheet it opens. */
 export function AddContactButton() {
   const [open, setOpen] = useState(false);
-  const isDesktop = useMediaQuery("(min-width: 768px)");
   const router = useRouter();
 
   const added = (c: NewContact) => {
@@ -150,10 +197,6 @@ export function AddContactButton() {
       action: { label: "Open", onClick: () => router.push(`/ledger/${c.id}`) },
     });
   };
-  const title = "New contact";
-  const description = "A shop or person you buy from on credit, lend to or borrow from.";
-  // Remount on open so the form starts empty.
-  const form = open && <AddContactForm bare autoFocus={isDesktop} onAdded={added} onCancel={() => setOpen(false)} />;
 
   return (
     <>
@@ -166,29 +209,14 @@ export function AddContactButton() {
         <UserPlus className="size-5" aria-hidden />
       </button>
 
-      {isDesktop ? (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="glass-sheet w-full grid-cols-1 gap-4 rounded-xl p-6 sm:max-w-md">
-            <div className="flex flex-col gap-1 pr-12">
-              <DialogTitle className="flex min-h-9 items-center text-lg font-bold">{title}</DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
-            </div>
-            {form}
-          </DialogContent>
-        </Dialog>
-      ) : (
-        <Drawer open={open} onOpenChange={setOpen} autoFocus>
-          <DrawerContent className="glass-sheet border-x-0 border-b-0">
-            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-              <div className="flex flex-col gap-1">
-                <DrawerTitle className="text-lg font-bold">{title}</DrawerTitle>
-                <DrawerDescription className="text-sm text-muted-foreground">{description}</DrawerDescription>
-              </div>
-              {form}
-            </div>
-          </DrawerContent>
-        </Drawer>
-      )}
+      <ContactSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="New contact"
+        description="A shop or person you buy from on credit, lend to or borrow from."
+      >
+        {(isDesktop) => <AddContactForm bare autoFocus={isDesktop} onAdded={added} onCancel={() => setOpen(false)} />}
+      </ContactSheet>
     </>
   );
 }

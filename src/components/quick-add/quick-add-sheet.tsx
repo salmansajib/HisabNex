@@ -1,46 +1,53 @@
 "use client";
 
-import { format, parseISO, subDays } from "date-fns";
-import { CalendarDays, Delete, PencilLine, Trash2 } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { Delete, PencilLine, Trash2 } from "lucide-react";
 import { useOffline } from "next/offline";
-import { Suspense, useEffect, useId, useRef, useState, useTransition } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { button, chip, field, fieldInput } from "@/lib/ui";
-import { themed } from "@/lib/themes";
+import { button, field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
-import { AddCategoryChip, AddCategoryForm } from "@/components/hisab/add-category";
-import { AddContactChip, AddContactForm } from "@/components/hisab/add-contact";
+import { AddCategoryForm } from "@/components/hisab/add-category";
+import { AddContactForm } from "@/components/hisab/add-contact";
+import { CategoryIcon, ContactAvatar } from "@/components/hisab/bits";
 import { ConfirmDelete } from "@/components/hisab/confirm-delete";
-import { Segmented } from "@/components/hisab/segmented";
 import { removeEntry, submitEntry } from "@/lib/data/actions";
 import { signedAmount } from "@/lib/entry-edit";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { balanceLabel, formatMoney, ledgerEntryLabel, paymentMethodLabel } from "@/lib/format";
+import { balanceLabel, formatMoney, ledgerEntryLabel } from "@/lib/format";
 import { newId } from "@/lib/new-id";
 import { entrySchema } from "@/lib/validations/entry";
 import type { PaymentMethod } from "@/types/database";
+import { DateField, KindTabs, PaidWithField, TilePicker } from "./entry-fields";
 import { useQuickAdd, useQuickAddOptions, type EntryKind } from "./quick-add-context";
 
-const KINDS: { value: EntryKind; label: string; selectedClassName?: string }[] = [
+const KINDS: { value: EntryKind; label: string }[] = [
   { value: "expense", label: "Expense" },
   { value: "credit", label: "On credit" },
-  { value: "gave", label: "Gave money", selectedClassName: "text-give" },
-  { value: "got", label: "Got money", selectedClassName: "text-get" },
+  { value: "gave", label: "Gave money" },
+  { value: "got", label: "Got money" },
 ];
 
 /** The fields that belong to the kind of entry. They fade in when it changes. */
-const swapped = "flex min-w-0 animate-in flex-col gap-4 duration-200 fade-in-0";
+const swapped = "flex min-w-0 animate-in flex-col gap-3 duration-200 fade-in-0";
 
-/** One line under the person picker saying when to use each kind. */
+/** An entry keeps its kind: to change it, delete it and add a new one. So the title names it. */
+const EDIT_TITLES: Record<EntryKind, string> = {
+  expense: "Edit expense",
+  credit: "Edit credit purchase",
+  gave: "Edit money given",
+  got: "Edit money received",
+};
+
+/** Says when to use each kind, until a person is picked and the balance preview takes over. */
 const HINTS: Partial<Record<EntryKind, string>> = {
-  credit: "Bought something now, will pay later. It counts as spending today.",
+  credit: "Buy now, pay later. Counts as spending today.",
   gave: "You lent them money, or paid back what you owed them.",
   got: "They paid you back, or you borrowed from them.",
 };
-const METHODS: PaymentMethod[] = ["cash", "card", "mobile_wallet", "bank"];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"] as const;
 
 export function QuickAddSheet() {
@@ -48,7 +55,7 @@ export function QuickAddSheet() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   // Remount the form each time it opens so it starts from the preset.
   const formKey = `${isOpen}-${preset.kind ?? ""}-${preset.contactId ?? ""}-${preset.edit?.id ?? ""}`;
-  const title = preset.edit ? "Edit entry" : "New entry";
+  const title = preset.edit ? EDIT_TITLES[preset.edit.kind] : "New entry";
   const description = preset.edit
     ? "Change or delete this entry."
     : "Add an expense, a credit purchase or a ledger entry.";
@@ -56,8 +63,8 @@ export function QuickAddSheet() {
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={setOpen}>
-        <DialogContent className="glass-sheet max-h-[calc(100dvh-2rem)] w-full grid-cols-1 gap-0 overflow-y-auto rounded-xl p-6 sm:max-w-md">
-          <DialogTitle className="mb-4 flex h-9 items-center pr-12 text-lg font-bold">{title}</DialogTitle>
+        <DialogContent className="glass-sheet max-h-[calc(100dvh-2rem)] w-full grid-cols-1 gap-0 overflow-y-auto rounded-xl p-6 sm:max-w-lg">
+          <DialogTitle className={cn("flex h-9 items-center pr-12 text-lg font-bold", preset.edit && "mb-3")}>{title}</DialogTitle>
           <DialogDescription className="sr-only">{description}</DialogDescription>
           <Suspense fallback={<FormSkeleton />}>
             <QuickAddForm key={formKey} keypad={false} />
@@ -71,9 +78,9 @@ export function QuickAddSheet() {
   return (
     <Drawer open={isOpen} onOpenChange={setOpen} autoFocus>
       <DrawerContent className="glass-sheet border-x-0 border-b-0">
-        <DrawerTitle className="sr-only">{title}</DrawerTitle>
+        <DrawerTitle className={preset.edit ? "px-4 pt-3 text-lg font-bold" : "sr-only"}>{title}</DrawerTitle>
         <DrawerDescription className="sr-only">{description}</DrawerDescription>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <Suspense fallback={<FormSkeleton />}>
             <QuickAddForm key={formKey} keypad />
           </Suspense>
@@ -90,13 +97,12 @@ function FormSkeleton() {
 function QuickAddForm({ keypad }: { keypad: boolean }) {
   const { preset, setOpen } = useQuickAdd();
   const { contacts, categories, today } = useQuickAddOptions();
-  const yesterday = format(subDays(parseISO(today), 1), "yyyy-MM-dd");
-  const dateInputId = useId();
 
   const edit = preset.edit;
   const [kind, setKind] = useState<EntryKind>(edit?.kind ?? preset.kind ?? "expense");
   const [amount, setAmount] = useState(edit ? String(edit.amount) : "");
-  const [categoryId, setCategoryId] = useState(edit?.categoryId ?? categories[0]?.id ?? "");
+  // Starts empty, so a quick save can't file the entry under a category nobody chose.
+  const [categoryId, setCategoryId] = useState(edit?.categoryId ?? "");
   const [addingCategory, setAddingCategory] = useState(false);
   const [contactId, setContactId] = useState(edit?.contactId ?? preset.contactId ?? "");
   const [addingContact, setAddingContact] = useState(false);
@@ -195,235 +201,210 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     setOpen(false);
   };
 
-  const amountLabel = amount ? `৳${amount}` : "৳0";
   // Live "before → after" so it's obvious which way the balance moves.
   // When editing, take the entry's old effect out first so it isn't counted twice.
   const person = contacts.find((c) => c.id === contactId);
   const before = person?.balance ?? 0;
   const base = before - (edit && edit.contactId === contactId ? signedAmount(edit) : 0);
   const after = base + (kind === "gave" ? 1 : -1) * (Number(amount) || 0);
-  // Mobile: one swipeable row. Desktop: no swipe gesture, so wrap instead.
-  // The scroller spans the sheet edge to edge (with padding) so selected-chip rings aren't clipped.
-  const chipRow = cn(
-    "flex gap-2",
-    keypad ? "-mx-5 overflow-x-auto scroll-px-5 px-5 py-1 [scrollbar-width:none]" : "flex-wrap pb-1",
+  const pickCategory = (id: string) => {
+    setCategoryId(id);
+    setAddingCategory(false);
+    setError(null);
+  };
+  const pickContact = (id: string) => {
+    setContactId(id);
+    setAddingContact(false);
+    setError(null);
+  };
+  // A new category or person takes the place of everything below the amount, so there is one thing to do and one solid button.
+  const adding = addingCategory || addingContact;
+  const categoryPicker = addingCategory ? (
+    <AddCategoryForm usedColors={categories.map((c) => c.color)} onAdded={(c) => pickCategory(c.id)} onCancel={() => setAddingCategory(false)} />
+  ) : (
+    <TilePicker
+      legend="Category"
+      items={categories.map((c) => ({ id: c.id, label: c.name, visual: <CategoryIcon name={c.name} icon={c.icon} className="size-5" /> }))}
+      value={categoryId}
+      onChange={pickCategory}
+      onNew={() => setAddingCategory(true)}
+      // Bought on credit also has people to pick, so one row keeps Save on a phone's screen.
+      swipe={keypad ? (kind === "credit" ? 1 : 2) : undefined}
+      limit={16}
+    />
   );
-  const categoryPicker = (
-    <fieldset className="min-w-0">
-      <legend className={kind === "credit" ? "mb-2 text-xs font-semibold text-muted-foreground" : "sr-only"}>Category</legend>
-      <div className={chipRow}>
-        {categories.map((c) => (
-          <button key={c.id} type="button" onClick={() => setCategoryId(c.id)} className={chip(categoryId === c.id)} aria-pressed={categoryId === c.id}>
-            <span className="size-2 rounded-full" style={{ background: themed(c.color) }} aria-hidden />
-            {c.name}
-          </button>
-        ))}
-        {!addingCategory && <AddCategoryChip onClick={() => setAddingCategory(true)} />}
-      </div>
-      {addingCategory && (
-        <div className="mt-2">
-          <AddCategoryForm
-            usedColors={categories.map((c) => c.color)}
-            onAdded={(c) => {
-              setCategoryId(c.id);
-              setAddingCategory(false);
-            }}
-            onCancel={() => setAddingCategory(false)}
-          />
-        </div>
-      )}
-    </fieldset>
-  );
+  const contactPicker = (legend: string) =>
+    addingContact ? (
+      <AddContactForm onAdded={(c) => pickContact(c.id)} onCancel={() => setAddingContact(false)} />
+    ) : (
+      <TilePicker
+        legend={legend}
+        items={contacts.map((c) => ({ id: c.id, label: c.name, visual: <ContactAvatar id={c.id} name={c.name} className="size-7 text-[11px] text-foreground" /> }))}
+        value={contactId}
+        onChange={pickContact}
+        onNew={() => setAddingContact(true)}
+        swipe={keypad ? 1 : undefined}
+        limit={8}
+      />
+    );
 
-  const contactPicker = (legend: string) => (
-    <fieldset className="min-w-0">
-      <legend className="mb-2 text-xs font-semibold text-muted-foreground">{legend}</legend>
-      <div className={chipRow}>
-        {contacts.map((c) => (
-          <button key={c.id} type="button" onClick={() => setContactId(c.id)} className={chip(contactId === c.id)} aria-pressed={contactId === c.id}>
-            {c.name}
-          </button>
-        ))}
-        {!addingContact && <AddContactChip onClick={() => setAddingContact(true)} />}
-      </div>
-      {addingContact && (
-        <div className="mt-2">
-          <AddContactForm
-            onAdded={(c) => {
-              setContactId(c.id);
-              setAddingContact(false);
-              setError(null);
-            }}
-            onCancel={() => setAddingContact(false)}
-          />
-        </div>
-      )}
-    </fieldset>
-  );
+  const money = Number(amount) > 0 ? ` ${formatMoney(Number(amount))}` : "";
+  const saveLabel = {
+    expense: money ? `Save${money}` : "Save expense",
+    credit: `Save${money} on credit`,
+    gave: `Save${money || " money"} given`,
+    got: `Save${money || " money"} received`,
+  }[kind];
+  const amountText = cn("tabular leading-[1.05] font-medium tracking-[-0.045em]", amount.length > 8 ? "text-4xl" : keypad ? "text-5xl" : "text-[56px]");
+  const taka = <span className="mr-[0.14em] -translate-y-[0.62em] text-[0.46em] leading-none text-muted-foreground">৳</span>;
 
   return (
-    <form onSubmit={submit} className="flex min-w-0 flex-col gap-4" noValidate>
-      <Segmented
-        label="Entry type"
-        value={kind}
-        onChange={(k) => {
-          setKind(k);
-          setError(null);
-        }}
-        // An entry keeps its kind: to change it, delete it and add a new one.
-        options={KINDS.map((k) => ({ ...k, disabled: !!edit && k.value !== kind }))}
-      />
+    <form onSubmit={submit} className={cn("flex min-w-0 flex-col", keypad ? "gap-3" : "gap-4")} noValidate>
+      {!edit && (
+        <KindTabs
+          options={KINDS}
+          value={kind}
+          onChange={(k) => {
+            setKind(k);
+            setAddingCategory(false);
+            setAddingContact(false);
+            setError(null);
+          }}
+          className="border-b"
+        />
+      )}
 
       {keypad ? (
-        <div className="flex flex-col items-center py-1" aria-live="polite">
-          <span className="tabular text-5xl leading-tight font-bold tracking-tight">{amountLabel}</span>
-          <span className="text-xs font-medium text-muted-foreground">Amount</span>
+        <div className={cn("flex items-baseline justify-center", amountText)} aria-live="polite">
+          <span className="sr-only">Amount</span>
+          {taka}
+          <span className={cn("min-w-0 truncate", !amount && "text-muted-foreground/60")}>{amount || "0"}</span>
         </div>
       ) : (
-        <label className="flex flex-col items-center gap-1 py-1">
+        <label className={cn("flex cursor-text items-baseline justify-center", amountText)}>
           <span className="sr-only">Amount</span>
-          <div className="flex max-w-full items-baseline justify-center gap-1">
-            <span className="text-4xl font-bold text-muted-foreground">৳</span>
+          {taka}
+          {/* The hidden copy makes the field exactly as wide as the digits, so they stay centered. */}
+          <span className="relative min-w-0 overflow-hidden pr-[0.08em]">
+            <span aria-hidden className="invisible">{amount || "0"}</span>
             <input
               autoFocus
               inputMode="decimal"
               value={amount}
               placeholder="0"
               onChange={(e) => {
+                // One point and two decimals, as on the phone's number pad. Anything after that is left out.
+                const [valid] = e.target.value.replace(/[^\d.]/g, "").match(/^\d{0,12}(\.\d{0,2})?/) ?? [""];
                 setError(null);
-                setAmount(e.target.value.replace(/[^\d.]/g, ""));
+                setAmount(valid);
               }}
-              style={{ width: `${Math.max(amount.length, 1) + 0.3}ch` }}
-              className="tabular max-w-full bg-transparent text-left text-5xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+              className="absolute inset-0 w-full bg-transparent tracking-[inherit] outline-none placeholder:text-muted-foreground/60"
             />
-          </div>
-          <span className="text-xs font-medium text-muted-foreground">Amount</span>
+          </span>
         </label>
       )}
 
       {kind === "expense" ? (
         <div key="expense" className={swapped}>
           {categoryPicker}
-          <fieldset className="min-w-0">
-            <legend className="sr-only">Paid with</legend>
-            <div className={chipRow}>
-              {METHODS.map((m) => (
-                <button key={m} type="button" onClick={() => setPaymentMethod(m)} className={chip(paymentMethod === m)} aria-pressed={paymentMethod === m}>
-                  {paymentMethodLabel[m]}
-                </button>
-              ))}
-            </div>
-          </fieldset>
         </div>
       ) : (
         <div key="person" className={swapped}>
-          {contactPicker(kind === "credit" ? "Bought from" : kind === "gave" ? "Gave money to" : "Got money from")}
-          {kind === "credit" && categoryPicker}
-          <div className="-mt-1 flex flex-col items-center gap-1.5 text-center">
-            <p className="text-xs text-muted-foreground">{HINTS[kind]}</p>
-            {person && (
-              <p className="flex flex-wrap items-center justify-center gap-x-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold" aria-live="polite">
+          {!addingCategory && contactPicker(kind === "credit" ? "Bought from" : kind === "gave" ? "Gave money to" : "Got money from")}
+          {kind === "credit" && !addingContact && categoryPicker}
+        </div>
+      )}
+
+      {!adding && (
+        <>
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            {kind === "expense" && <PaidWithField value={paymentMethod} onChange={setPaymentMethod} />}
+            <DateField value={date} today={today} onChange={setDate} />
+            <label className={cn(field, "min-w-0", kind === "expense" && "col-span-2")}>
+              <PencilLine className="size-[18px] shrink-0" aria-hidden />
+              <span className="sr-only">Note</span>
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Add a note"
+                maxLength={200}
+                enterKeyHint="done"
+                className={fieldInput}
+              />
+            </label>
+          </div>
+          {kind !== "expense" &&
+            (person ? (
+              <p className="flex flex-wrap items-center gap-x-1.5 px-1 pt-1 text-[13px] font-semibold" aria-live="polite">
                 <span className="text-muted-foreground">{balanceLabel(before)}</span>
                 <span aria-hidden>→</span>
                 <span className="sr-only">after this,</span>
                 <span className={after > 0 ? "text-get" : after < 0 ? "text-give" : ""}>{balanceLabel(after)}</span>
               </p>
-            )}
+            ) : (
+              <p className="px-1 pt-1 text-[13px] text-muted-foreground">{HINTS[kind]}</p>
+            ))}
+        </div>
+
+        {keypad && (
+          <div className="grid grid-cols-3 gap-2">
+            {KEYS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => press(k)}
+                aria-label={k === "back" ? "Delete digit" : undefined}
+                className="glass flex h-11 items-center justify-center rounded-full text-xl font-semibold transition-transform active:scale-95"
+              >
+                {k === "back" ? <Delete className="size-5" aria-hidden /> : k}
+              </button>
+            ))}
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setDate(today)} className={chip(date === today)} aria-pressed={date === today}>
-          Today
+        {error && (
+          <p role="alert" className="px-1 text-sm font-semibold text-give">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className={kind === "gave" ? button.gave : kind === "got" ? button.got : button.primary}
+        >
+          {pending
+            ? isOffline
+              ? "Waiting for connection…"
+              : "Saving…"
+            : edit
+              ? "Save changes"
+              : saveLabel}
         </button>
-        <button type="button" onClick={() => setDate(yesterday)} className={chip(date === yesterday)} aria-pressed={date === yesterday}>
-          Yesterday
-        </button>
-        <label htmlFor={dateInputId} className={cn(chip(date !== today && date !== yesterday), "relative cursor-pointer")}>
-          <CalendarDays className="size-4" aria-hidden />
-          {date !== today && date !== yesterday ? format(parseISO(date), "d MMM yyyy") : "Pick date"}
-          <input
-            id={dateInputId}
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="absolute inset-0 opacity-0"
-            aria-label="Pick a date"
-          />
-        </label>
-      </div>
 
-      <label className={field}>
-        <PencilLine className="size-[18px]" aria-hidden />
-        <span className="sr-only">Note</span>
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Add a note"
-          maxLength={200}
-          enterKeyHint="done"
-          className={fieldInput}
-        />
-      </label>
-
-      {keypad && (
-        <div className="grid grid-cols-3 gap-2">
-          {KEYS.map((k) => (
+        {edit && (
+          <>
             <button
-              key={k}
               type="button"
-              onClick={() => press(k)}
-              aria-label={k === "back" ? "Delete digit" : undefined}
-              className="glass flex h-11 items-center justify-center rounded-full text-xl font-semibold transition-transform active:scale-95"
+              onClick={() => setConfirmDelete(true)}
+              disabled={pending}
+              className={cn(button.danger, "-mt-1")}
             >
-              {k === "back" ? <Delete className="size-5" aria-hidden /> : k}
+              <Trash2 className="size-4" aria-hidden />
+              Delete entry
             </button>
-          ))}
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="text-center text-sm font-semibold text-give">
-          {error}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={pending}
-        className={kind === "gave" ? button.gave : kind === "got" ? button.got : button.primary}
-      >
-        {pending
-          ? isOffline
-            ? "Waiting for connection…"
-            : "Saving…"
-          : edit
-            ? "Save changes"
-            : { expense: "Save expense", credit: "Save · on credit", gave: "Save · gave money", got: "Save · got money" }[kind]}
-      </button>
-
-      {edit && (
-        <>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            disabled={pending}
-            className={cn(button.danger, "-mt-1")}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Delete entry
-          </button>
-          <ConfirmDelete
-            open={confirmDelete}
-            onOpenChange={setConfirmDelete}
-            title={edit.kind === "credit" ? "Delete this credit purchase?" : edit.kind === "expense" ? "Delete this expense?" : "Delete this entry?"}
-            description="This can’t be undone."
-            consequences={deleteConsequences()}
-            confirmLabel="Delete entry"
-            onConfirm={doDelete}
-          />
+            <ConfirmDelete
+              open={confirmDelete}
+              onOpenChange={setConfirmDelete}
+              title={edit.kind === "credit" ? "Delete this credit purchase?" : edit.kind === "expense" ? "Delete this expense?" : "Delete this entry?"}
+              description="This can’t be undone."
+              consequences={deleteConsequences()}
+              confirmLabel="Delete entry"
+              onConfirm={doDelete}
+            />
+          </>
+        )}
         </>
       )}
     </form>

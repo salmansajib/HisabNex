@@ -18,6 +18,7 @@ import {
   getCurrentHour,
   getExpenses,
   getLedgerTotals,
+  getNetHistory,
   getRecentActivity,
   getToday,
 } from "@/lib/data";
@@ -55,8 +56,9 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 async function DashboardContent() {
   const today = await getToday();
   const month = today.slice(0, 7);
-  const [totals, categoryTotals, activity, contacts, expenses, user, hour] = await Promise.all([
+  const [totals, netHistory, categoryTotals, activity, contacts, expenses, user, hour] = await Promise.all([
     getLedgerTotals(),
+    getNetHistory(14),
     getCategoryTotals(month),
     getRecentActivity(5),
     getContactsWithBalances(),
@@ -78,7 +80,7 @@ async function DashboardContent() {
   const slices = [
     ...(rest.length === 1 ? [...top, ...rest] : top).map((c) => ({ id: c.category.id, value: c.total, name: c.category.name, icon: c.category.icon })),
     ...(rest.length > 1
-      ? [{ id: "rest", value: rest.reduce((s, c) => s + c.total, 0), name: "Everything else", icon: "circle-ellipsis" }]
+      ? [{ id: "rest", value: rest.reduce((s, c) => s + c.total, 0), name: "Everything else", icon: "circle-ellipsis", rest: true }]
       : []),
   ];
 
@@ -107,7 +109,7 @@ async function DashboardContent() {
 
       {/* Row 1: position, this week. On phones the quick actions sit between them. */}
       <div className="rise-list grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <NetHero receivable={totals.receivable} payable={totals.payable} />
+        <NetHero receivable={totals.receivable} payable={totals.payable} history={netHistory} today={today} />
 
         <div className="md:hidden">
           <QuickActions />

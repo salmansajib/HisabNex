@@ -1,34 +1,21 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Bus,
-  Cigarette,
-  Coffee,
-  Ellipsis,
-  Film,
-  HeartPulse,
-  House,
-  ReceiptText,
-  ShoppingBag,
-  Utensils,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 import { LogoMark } from "@/components/brand/logo";
 import { AddEntryButton } from "@/components/quick-add/add-entry-button";
+import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { avatarHue, formatMoney, initials } from "@/lib/format";
 import { themed } from "@/lib/themes";
 
 const tinted = (color: string) => ({ background: `color-mix(in oklab, ${themed(color)} 22%, transparent)` });
 
 /** A person or shop: a 40px circle with their initials. */
-export function ContactAvatar({ id, name }: { id: string; name: string }) {
+export function ContactAvatar({ id, name, className }: { id: string; name: string; className?: string }) {
   return (
     <span
       aria-hidden
-      className="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
+      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", className)}
       style={tinted(avatarHue(id))}
     >
       {initials(name)}
@@ -36,23 +23,20 @@ export function ContactAvatar({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** The icon names saved with the default categories (see `supabase/migrations/0001_init.sql`). */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  utensils: Utensils,
-  bus: Bus,
-  receipt: ReceiptText,
-  home: House,
-  "shopping-bag": ShoppingBag,
-  "heart-pulse": HeartPulse,
-  film: Film,
-  coffee: Coffee,
-  cigarette: Cigarette,
-  "circle-ellipsis": Ellipsis,
-};
+/** A category's icon alone, or its initials when it has none. The parent sets the color. */
+export function CategoryIcon({ name = "Other", icon, className }: { name?: string; icon?: string | null; className?: string }) {
+  const Icon = CATEGORY_ICONS[icon ?? (name === "Other" ? "circle-ellipsis" : "")]?.icon;
+  if (Icon) return <Icon aria-hidden className={cn("size-[18px] shrink-0", className)} strokeWidth={2} />;
+  return (
+    <span aria-hidden className={cn("flex size-[18px] shrink-0 items-center justify-center text-[11px] font-bold", className)}>
+      {initials(name)}
+    </span>
+  );
+}
 
 /**
  * An expense category: a 40px rounded square with its icon, or its initials when it has none.
- * `quiet` is a small neutral circle, for beside a chart that should have the only color.
+ * `quiet` is a bare neutral icon, for beside a chart that should have the only color.
  */
 export function CategoryBadge({
   name = "Other",
@@ -65,14 +49,14 @@ export function CategoryBadge({
   icon?: string | null;
   quiet?: boolean;
 }) {
-  const Icon = CATEGORY_ICONS[icon ?? (name === "Other" ? "circle-ellipsis" : "")];
+  const Icon = CATEGORY_ICONS[icon ?? (name === "Other" ? "circle-ellipsis" : "")]?.icon;
   if (quiet) {
     return (
       <span
         aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-full border border-(--glass-line) bg-sunken text-[11px] font-bold text-muted-foreground"
+        className="flex size-5 shrink-0 items-center justify-center text-[11px] font-bold text-muted-foreground"
       >
-        {Icon ? <Icon className="size-4" strokeWidth={2.2} /> : initials(name)}
+        {Icon ? <Icon className="size-[18px]" strokeWidth={2} /> : initials(name)}
       </span>
     );
   }

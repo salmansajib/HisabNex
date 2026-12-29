@@ -18,7 +18,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     ([contacts, categories, today]) => ({
       today,
       contacts: contacts.map(({ id, name, balance }) => ({ id, name, balance })),
-      categories: categories.map(({ id, name, color }) => ({ id, name, color })),
+      categories: categories.map(({ id, name, color, icon }) => ({ id, name, color, icon })),
     }),
   );
 
@@ -33,7 +33,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           }
         />
-        <div className="min-w-0 flex-1 px-5 pt-6 pb-36 md:px-8 md:pt-8 md:pb-8">
+        <div className="min-w-0 flex-1 px-4 pt-6 pb-[calc(4rem+env(safe-area-inset-bottom)+1.5rem)] md:px-8 md:pt-8 md:pb-8">
           <main className="mx-auto w-full max-w-[1440px] min-w-0">{children}</main>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { useRef } from "react";
 
 import { CountUp } from "@/components/motion/count-up";
 import { gsap, MOTION_OK, useGSAP } from "@/components/motion/gsap";
-import { formatShare, splitMoney } from "@/lib/format";
+import { paidBack, splitMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SIZE = 264;
@@ -41,10 +41,7 @@ const tickClass = (i: number, share: number) => (share > 0 && i / TICKS <= share
  * reduced motion get the final position.
  */
 export function BalanceDial({ balance, gave, got, label }: { balance: number; gave: number; got: number; label: string }) {
-  const most = Math.max(gave, got);
-  const share = most > 0 ? Math.min(gave, got) / most : 0;
-  // Never "100%" while something is still owed.
-  const percent = balance !== 0 && share > 0.99 ? "99%" : formatShare(share);
+  const { share, percent } = paidBack(balance, gave, got);
   const knob = at(share, R);
   const length = splitMoney(Math.abs(balance)).whole.length;
   const dial = useRef<SVGSVGElement>(null);
@@ -141,7 +138,7 @@ export function BalanceDial({ balance, gave, got, label }: { balance: number; ga
         />
       </div>
 
-      {most > 0 && (
+      {gave + got > 0 && (
         <span className="absolute bottom-[3%] left-1/2 -translate-x-1/2 rounded-full border border-(--glass-line) bg-card px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap">
           <span ref={percentRef} className="tabular text-primary">{percent}</span> paid back
         </span>

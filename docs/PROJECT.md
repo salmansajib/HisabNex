@@ -66,7 +66,7 @@ A dashboard combines both, so the user can see their whole money picture at a gl
 - **Ledger entries** against a contact:
   - `gave` (button: **Gave money**): balance goes up. Shown as **"You lent"**, or **"You paid back"** if I owed them just before.
   - `got` (button: **Got money**): balance goes down. Shown as **"They paid you back"** if they owed me just before, otherwise **"You borrowed"**.
-  - The entry sheet shows a hint for each kind and a live preview of the balance, e.g. "You owe ৳170 → All settled".
+  - The entry sheet shows a hint for each kind until a person is picked, then a live preview of the balance, e.g. "You owe ৳170 → All settled".
   - Fields: amount, date, note, optional due date.
 - **Bought on credit (বাকিতে কেনা):** the most common case, e.g. tea or cigarettes from a shop, paid later. One "On credit" entry writes two linked rows in one call (`add_credit_purchase`):
   - a `got` ledger entry against the shop, so "You owe" goes up;
@@ -228,49 +228,54 @@ hisabnex/
 
 **Visual direction: "Frost" liquid glass** (chosen 2026-12-10 from three directions; mockups: https://claude.ai/artifact/UBKnbMr6SjPJFrCaeDnXLN).
 
-The app now has six color themes that share one look: neutral cards on a neutral page, one accent (soft, except Nightfall's vivid emerald), soft light in that color behind the page, filled accent shapes that cast light, and charts that glow. There is no blur. The colors live in `src/app/globals.css` and the list of themes in `src/lib/themes.ts`.
+The app now has seven color themes that share one look: neutral cards on a neutral page (Noon's page is mint), one accent (soft, except the vivid emerald of Nightfall and Noon), soft light in that color behind the page, filled accent shapes that cast light, and charts that glow. There is no blur. The colors live in `src/app/globals.css` and the list of themes in `src/lib/themes.ts`.
 
 | Theme | Saved as | Accent | Primary | Replaced |
 |---|---|---|---|---|
 | Mist (light) | `light` | Soft blue | `#2b69a8` | Haze |
-| Dawn (light) | `blossom` | Soft lilac | `#8f4c9b` | Noon |
+| Dawn (light) | `blossom` | Soft lilac | `#8f4c9b` | An earlier Noon |
+| Noon (light) | `noon` | Emerald | `#046b4b` | |
 | Nightfall (dark) | `dark` | Emerald | `#2ee59a` | Aurora |
 | Midnight (dark) | `ocean` | Soft blue | `#8fbcf7` | Dusk |
 | Eclipse (dark) | `plum` | Soft lavender | `#c4adf7` | |
 | Sunset (dark) | `ember` | Soft peach | `#f8b88b` | |
 
-- A theme is two layers: a base shared by all light or all dark themes (page, cards, text, borders), and an accent. The bases stay free of color, because a tinted card makes its accent look dull.
+- A theme is two layers: a base shared by all light or all dark themes (page, cards, text, borders), and an accent. The bases stay free of color, because a tinted card makes its accent look dull. Noon is the exception: Nightfall by day, with emerald light fading down the page into pale mint. Its block in `globals.css` also replaces the page, card and text colors of the light base.
 - Themes are named after times of day and skies, never colors. Some saved ids are older names, kept so nobody loses their choice. A small script in `layout.tsx` moves people who had a replaced theme to its successor (`REPLACED` in `themes.ts`).
-- The light themes fill buttons with a pastel and a dark label. Text in the accent uses a deeper shade (`--primary`), and chart lines, bars and dials one in between (`--mark`). In the dark themes `--mark` is the accent itself.
+- Mist and Dawn fill buttons with a pastel and a dark label; Noon uses Nightfall's vivid emerald. Text in the accent uses a deeper shade (`--primary`), and chart lines, bars and dials one in between (`--mark`). In the dark themes `--mark` is the accent itself.
 - One accent per theme: the page light, buttons, links and charts all use it, and greys do the rest.
-- The accent never looks like the green for "owes you" or the red for "you owe". Nightfall's accent is emerald, so its "owes you" leans lime; Sunset's is peach, so its "you owe" leans pink.
+- The accent never looks like the green for "owes you" or the red for "you owe". Nightfall's accent is emerald, so its "owes you" leans lime, and Noon's leans olive; Sunset's is peach, so its "you owe" leans pink.
 - Text aims for at least 4.5:1, even over the brightest light.
 - Until someone picks a theme, the app matches their device: Mist in light mode, Nightfall in dark mode. The choice is saved on the device.
 - A theme changes every color. Greens and reds shift shade but stay green and red, because they carry meaning. Saved category colors are tinted when drawn (`themed()` in `themes.ts`), never rewritten. The category ring doesn't use them: its slices are shades of the theme's main color, strongest for the biggest (`chartShade()`).
 - The look comes from effect tokens (`--page-glow`, `--glass-fill`, `--glass-line`, `--card-sheen`, `--card-edge`, `--chart-glow`). The two bases set them, so components never check which theme is on. Dialogs, drawers, menus and the phone's bottom bars stay solid.
 - To add a theme: in `globals.css`, add its id to the light or dark base and give it an accent block; add an entry to `themes.ts` and its accent to `public/offline.html`. If it is dark, also add it to the `dark` variant in `globals.css` and to `THEMES` in `src/components/ui/chart.tsx`.
 
-- Each screen leads with one lit element: the scale in the net position card on Home, the category ring on Expenses, the balance dial on a contact. `bg-brand-gradient` with `glow-brand` marks the main action, the active page on desktop, the lit day in the week chart, and (without the glow) the newest entry in Recent activity; keep it to those.
-- The net position card is led by its number: large, light (weight 500) and neutral, with a small raised ৳ and no ".00". Under it is a fine tick scale, like the ticks on the balance dial. Its marker rests in the middle when both sides are equal and leans toward the heavier one: "Owed to you" on the left (green), "You owe" on the right (red). The scale has the card's only color.
+- Each screen leads with one lit element: the line in the net position card on Home, the category ring on Expenses, the balance dial on a contact. `bg-brand-gradient` with `glow-brand` marks the main action, the active page on desktop, the lit day in the week chart, and (without the glow) the newest entry in Recent activity; keep it to those.
+- The net position card is led by its number: large, light (weight 500) and neutral, with a small raised ৳ and no ".00". Under it is a line of the net position at the end of each of the last 14 days (`getNetHistory()`), against a dashed zero line: green above zero, red below, with a dot on today. The scale always includes zero. The line under the number says since when it has been on its side. The line has the card's only color.
 - A color with a meaning lights a card, it never fills it: "Owed to you" and "You owe" on Ledger are neutral cards with their green or red in one corner (`tone-card`), behind a neutral amount.
+- A contact's page has Share and Call, and Remind when they owe you. Share and Remind write a plain-text message to the contact (`src/lib/contact-message.ts`) and hand it to the device: the share sheet, the clipboard or a text message. The app never sends anything itself, and private notes are left out. The three dots edit or delete the contact.
+- On phones a contact's page has the balance dial and the statement as tiles. From `md` up it is a passbook (`passbook.tsx`): one card across the page with the balance, a paid-back hairline and the three ways to add an entry, then a table with a column each for "You gave", "You got" and the balance after. The solid button is the one that settles the balance. Remind, Share and Call are icons in the header.
 - The balance dial shows how much of everything given or borrowed has been paid back. A settled contact has a full dial. It fills from empty when the page opens, with the knob, tick marks, percentage and amount moving together.
 - Expenses keeps its summary (ring, calendar, "Paid with") in a side panel that stays in view on desktop, so neither column runs empty. The filters that are on show as chips above the list. The list beside the ring folds after five categories; "Show 2 more" carries the amount of the folded ones, so the list always adds up to the total. Rows sit two side by side where the list is 600px or wider. Phones start with the calendar folded.
 - Recent activity on Home is a timeline: one line, newest first, with an icon for the kind of entry (the same icons as the add buttons) and a title that reads as a sentence (`ledgerEntryTitle()`). Its amounts are neutral, because red and green mean who owes whom, not which way money moved.
-- People on Ledger are cards (`ContactCard`), two to a row on phones and three or four on wider screens, never more columns than people. Each has 14 slim bars from `getDailyBalances()`: the balance at the end of each day, today last and brightest. Bars are measured against that person's own highest day, and take the color of the side the balance was on that day.
-- Top balances on Home are lines from a shared middle (`BalanceLines`): left when they owe you, right when you owe them, the same sides as the net position scale. Length is measured against the biggest balance, with a minimum so the smallest still shows its side. The lines carry the color, so the amounts are neutral.
+- People on Ledger are cards (`ContactCard`), two to a row on phones and three or four on wider screens, never more columns than people. Each has the balance and, under it, its share of everything on the same side (all you owe, or all owed to you) as a `ShareMeter` hairline in that side's color, so every card is on one scale. Someone who is the whole side gets no line. Biggest balance first, settled last. The cards have no initials, so the line has the only color besides the label.
+- Top balances on Home are lines from a shared middle (`BalanceLines`): left when they owe you, right when you owe them, the same sides as "Owed to you" and "You owe" in the net position card. Length is measured against the biggest balance, with a minimum so the smallest still shows its side. The lines carry the color, so the amounts are neutral.
 - People and shops are circles with initials; categories are rounded squares with an icon (initials when a category has none). Beside a chart that should have the only color, a category is a small neutral circle instead (`CategoryBadge` with `quiet`), as in the monthly spending card on Home.
-- Shares of a total are fine tick meters (`ShareMeter`), in the monthly spending card on Home and in "Paid with" on Expenses: 50 ticks make the whole, the lit ones are the share, and even the smallest share lights one. The card on Home shows the top four categories and puts the rest in one row, "Everything else". It is never called "Other", because that is a real category.
-- Glass is for the **control layer** (tab bar, sidebar, sheets, segmented controls, buttons). Lists and numbers sit on calmer `card` surfaces.
+- Shares of a total are hairlines that end in a dot (`ShareMeter`), in the monthly spending card on Home, in "Paid with" on Expenses and on the Ledger cards: the whole line is the total, the colored part is the share, and even the smallest share shows. The card on Home shows the top four categories and puts the rest in one row, "Everything else", with a neutral line. It is never called "Other", because that is a real category.
+- Glass is for the **control layer** (sidebar, sheets, segmented controls, buttons). Lists and numbers sit on calmer `card` surfaces.
 - `prefers-reduced-transparency` swaps glass for solid surfaces.
 - Font: Inter, tabular numbers for all amounts. Currency: ৳ with South-Asian grouping (৳1,00,000).
 - UI is built first on **dummy data** from `src/lib/data/`; screens never import mock data directly, so Supabase can replace it later.
-- Mobile-first layout: bottom nav on mobile, sidebar on desktop.
+- On phones everything sits 16px from the screen's sides: pages, the contact page's bottom bar and what is inside drawers. Cards have 16px inside too, so their titles line up.
+- Mobile-first layout: bottom nav on mobile, sidebar from `md` up. The bottom bar is docked (`dock`): edge to edge, 64px tall plus the phone's safe area, in the page's color with softly rounded top corners and a line on top only, so it never looks like a card. Its five slots are equal, with the add button in the middle one. A contact's page has its three entry buttons in the same dock. From `lg` the sidebar names every page; on tablets it is a slim icon rail with tooltips. The current page is a quiet tile with only its icon in the accent color, never a glowing fill. Color theme and Sign out are in the account menu at its foot (`account-menu.tsx`).
 - Charts respond alike: pointing lights up one part, a tap or click keeps it lit, a second tap or Escape lets go. The week chart then links to that day in Expenses (`/expenses?date=YYYY-MM-DD`); the ring, the month calendar and the "Paid with" rows filter the list on Expenses. Whatever hover shows, tap and keyboard must show too.
 - Color for meaning: **green** for "owes you", **red** for "you owe", neutral for expenses.
-- Quick add happens in a shadcn `Dialog` on desktop and a `Drawer` on mobile.
+- Quick add happens in a shadcn `Dialog` on desktop and a `Drawer` on mobile. The amount comes first and is centered (on desktop under a header row with the title and close button, then the kinds), then categories and people as even tiles (`TilePicker`; swipeable rows on phones), then small fields for payment, date and note. No category is chosen for you, so an entry can't land under the wrong one. Only Save is solid; a chosen tile is quiet with its icon in the accent color.
+- A category's icon comes from `src/lib/category-icons.ts`: the key is saved in `expense_categories.icon`, and words in the name suggest one while a new category is typed. Without an icon a category shows its initials. Icons are picked in the category form, in the entry sheet and in Settings.
 - Color themes switch through `next-themes` (`data-theme` on `<html>`).
 - Motion is subtle and is all off with `prefers-reduced-motion` (one rule in the base layer of `globals.css`; code that animates checks `MOTION_OK`).
-  - The moves are utilities in `globals.css`, all on the `ease-glide` curve: `rise` and `rise-list` for cards and lists, `draw` and `sweep` for charts, `appear` for what sits on them, `lean` for the marker on the net position scale. Use these before writing a new one.
+  - The moves are utilities in `globals.css`, all on the `ease-glide` curve: `rise` and `rise-list` for cards and lists, `draw` and `sweep` for charts, `appear` for what sits on them. Use these before writing a new one.
   - Animate `transform` and `opacity`, never width, height or position. Amounts can be read at once: only the chart around them draws.
   - A selection that moves (sidebar, segmented control, week chart) uses `useGlide`. Everything you press shrinks a little; that is part of the classes in `src/lib/ui.ts`.
   - GSAP code runs in client components through `useGSAP`.

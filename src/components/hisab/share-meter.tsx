@@ -1,18 +1,25 @@
-/** How many ticks make up the whole. */
-const TICKS = 50;
+import { cn } from "@/lib/utils";
 
-/** A share of a total as lit ticks. Even the smallest share lights one. */
-export function ShareMeter({ share }: { share: number }) {
-  const lit = Math.max(1, Math.round(share * TICKS));
-  const ticks = (from: number, to: number) =>
-    Array.from({ length: to - from }, (_, i) => {
-      const x = `${Math.round(((from + i) / (TICKS - 1)) * 10000) / 100}%`;
-      return <line key={x} x1={x} x2={x} y1={1} y2={9} strokeWidth={1.5} strokeLinecap="round" />;
-    });
+/**
+ * A share of a total as a hairline that ends in a dot. The whole line is the total, and even
+ * the smallest share is long enough to see. `rest` is for what is left over, not a real item.
+ * `tone` is for balances: green for what people owe you, red for what you owe.
+ */
+export function ShareMeter({ share, rest = false, tone }: { share: number; rest?: boolean; tone?: "get" | "give" }) {
+  const end = `clamp(4px, ${Math.round(share * 10000) / 100}%, 100%)`;
   return (
-    <span aria-hidden className="relative block h-2.5 w-full">
-      <svg className="absolute inset-0 size-full overflow-visible stroke-line-strong/45">{ticks(lit, TICKS)}</svg>
-      <svg className="draw absolute inset-0 size-full overflow-visible stroke-mark">{ticks(0, lit)}</svg>
+    <span aria-hidden className="relative block h-2 w-full">
+      <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-line-strong/30" />
+      <span className="draw absolute inset-0">
+        <span
+          className={cn(
+            "absolute top-1/2 left-0 h-0.5 -translate-y-1/2 rounded-full",
+            rest ? "bg-line-strong" : tone === "get" ? "bg-get-mark" : tone === "give" ? "bg-give-mark" : "bg-mark",
+          )}
+          style={{ width: end }}
+        />
+        <span className="absolute top-0 size-2 -translate-x-1/2 rounded-full bg-foreground" style={{ left: end }} />
+      </span>
     </span>
   );
 }

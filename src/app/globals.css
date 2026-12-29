@@ -68,8 +68,9 @@
    A theme is two layers. The base, shared by every light or every dark theme, is a neutral
    page with neutral cards. The accent, one block per theme, is a single color for everything
    that should stand out, plus the light it casts on the page: soft in every theme except
-   Nightfall, which is vivid. Keep the bases free of color: a tinted card makes its accent
-   look dull.
+   Nightfall and Noon, which are vivid. Keep the bases free of color: a tinted card makes its
+   accent look dull. Noon is the one theme with a colored page, so its block also replaces
+   some of the light base.
 
    The accent must never look like --get ("owes you") or --give ("you owe"), so each theme
    also sets those. Text needs 4.5:1, even over the page light.
@@ -81,7 +82,8 @@
 /* ── Light base: soft grey page, near-white cards that cast a faint shadow ── */
 :root,
 [data-theme="light"],
-[data-theme="blossom"] {
+[data-theme="blossom"],
+[data-theme="noon"] {
   color-scheme: light;
   --radius: 0.8125rem; /* rounded-lg 13px, rounded-xl 18px */
   --background: #f1f3f5;
@@ -231,6 +233,35 @@
   --give-foreground: #fcfcfd;
 }
 
+[data-theme="noon"] {
+  /* Noon: Nightfall's emerald by day. Light pours down from the top of the page, over pale
+     mint. "Owes you" leans olive here, to stay apart from the accent. */
+  --background: #e6f6ee;
+  --foreground: #07120d;
+  --card: #fbfefc;
+  --surface-sunken: #c0dfcf;
+  --muted-foreground: #44584f;
+  --border: #cfe3d9;
+  --line-strong: #6c8579;
+  --primary: #046b4b;
+  --primary-foreground: #fbfefc;
+  --primary-soft: #cdf3e0;
+  --grad-from: #1fdc97;
+  --grad-via: #36ec92;
+  --grad-to: #62fb8c;
+  --on-gradient: #04120c;
+  --light: 46 229 154;
+  --get: #4a6205;
+  --get-foreground: #fbfefc;
+  --get-mark: #7fa31c;
+  --give: #b02346;
+  --give-foreground: #fbfefc;
+  --page-glow: linear-gradient(180deg, #8df0c0 0%, #bff0d8 34%, #e6f6ee 80%);
+  --glass-fill: rgb(251 254 252 / 0.92);
+  --glass-line: rgb(7 18 13 / 0.08);
+  --card-edge: 0 1px 2px rgb(7 18 13 / 0.04), 0 12px 28px -16px rgb(4 70 48 / 0.28);
+}
+
 [data-theme="dark"] {
   /* Nightfall: emerald. "Owes you" leans lime here, to stay apart from the accent. */
   --primary: #2ee59a;
@@ -350,10 +381,14 @@
   border: 1px solid var(--border);
 }
 
-/* Always solid: bars that the page scrolls under. */
-@utility glass-float {
-  background: var(--card);
-  border: 1px solid var(--glass-line);
+/* A bar docked to the bottom of a phone's screen. The page's own color and a line on top only,
+   so it reads as the screen's edge and never as one more card. Always solid: the page scrolls
+   under it. */
+@utility dock {
+  background: var(--background);
+  border-top: 1px solid var(--glass-line);
+  border-radius: 20px 20px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @utility app-backdrop {
@@ -399,11 +434,6 @@
     stroke-dashoffset: 1;
   }
 }
-@keyframes lean {
-  from {
-    transform: none;
-  }
-}
 @keyframes appear {
   from {
     opacity: 0;
@@ -441,11 +471,6 @@
 /* A ring drawn from the top. For a circle with pathLength={1}. */
 @utility sweep {
   animation: sweep 900ms var(--ease-glide) 150ms backwards;
-}
-
-/* A marker leaving the middle of its scale for its place. */
-@utility lean {
-  animation: lean 900ms var(--ease-glide) 250ms backwards;
 }
 
 /* What sits on a line, once most of it is drawn. */

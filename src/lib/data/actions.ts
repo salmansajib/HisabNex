@@ -17,7 +17,7 @@ import {
 } from ".";
 
 export type AddCategoryResult =
-  | { ok: true; category: { id: string; name: string; color: string | null } }
+  | { ok: true; category: { id: string; name: string; color: string | null; icon: string | null } }
   | { ok: false; error: string };
 
 export async function addCategory(input: unknown): Promise<AddCategoryResult> {
@@ -29,8 +29,8 @@ export async function addCategory(input: unknown): Promise<AddCategoryResult> {
 
   // Categories show in the layout (quick add), Settings and Expenses.
   revalidatePath("/", "layout");
-  const { id, name, color } = result.category;
-  return { ok: true, category: { id, name, color } };
+  const { id, name, color, icon } = result.category;
+  return { ok: true, category: { id, name, color, icon } };
 }
 
 export type AddContactResult = { ok: true; contact: { id: string; name: string } } | { ok: false; error: string };
@@ -73,8 +73,8 @@ export async function editCategory(id: string, input: unknown): Promise<AddCateg
   if (!result.ok) return result;
 
   revalidatePath("/", "layout");
-  const { name, color } = result.category;
-  return { ok: true, category: { id, name, color } };
+  const { name, color, icon } = result.category;
+  return { ok: true, category: { id, name, color, icon } };
 }
 
 export async function removeCategory(

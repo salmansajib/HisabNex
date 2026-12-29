@@ -6,17 +6,16 @@ import { useId, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 import {
-  DropdownMenu,
-  DropdownMenuContent,
+  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MOTION_OK } from "@/components/motion/gsap";
 import { findTheme, THEMES } from "@/lib/themes";
-import { iconButton } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { RailTooltip } from "./rail-tooltip";
 
 const subscribe = () => () => {};
 /** The theme on screen, and a way to change it. Undefined until hydration: the server can't know it. */
@@ -74,32 +73,34 @@ export function ThemePicker({ className }: { className?: string }) {
   );
 }
 
-/** The palette button in the sidebar rail: the same themes in a small menu. */
-export function ThemeMenuButton() {
+/** The same themes as a submenu, for the account menu in the sidebar. */
+export function ThemeSubMenu() {
   const { current, setTheme } = useColorTheme();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Color theme" className={cn(iconButton, "group relative")}>
-        <Palette className="size-5" aria-hidden />
-        <RailTooltip>Color theme</RailTooltip>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="end" sideOffset={12} className="w-44">
-        <DropdownMenuRadioGroup value={current} onValueChange={setTheme}>
-          {THEMES.map((t) => (
-            <DropdownMenuRadioItem key={t.id} value={t.id} className="h-11 gap-2.5 px-2.5 font-semibold">
-              <span
-                data-theme={t.id}
-                aria-hidden
-                className="flex size-5 items-center justify-center rounded-full border border-line-strong bg-background"
-              >
-                <span className="size-2.5 rounded-full bg-primary" />
-              </span>
-              {t.name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className="h-11 gap-2.5 px-2.5 font-semibold">
+        <Palette className="size-5 text-muted-foreground" aria-hidden />
+        Color theme
+      </DropdownMenuSubTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuSubContent sideOffset={8} collisionPadding={16} className="w-44">
+          <DropdownMenuRadioGroup value={current} onValueChange={setTheme}>
+            {THEMES.map((t) => (
+              <DropdownMenuRadioItem key={t.id} value={t.id} className="h-11 gap-2.5 px-2.5 font-semibold">
+                <span
+                  data-theme={t.id}
+                  aria-hidden
+                  className="flex size-5 items-center justify-center rounded-full border border-line-strong bg-background"
+                >
+                  <span className="size-2.5 rounded-full bg-primary" />
+                </span>
+                {t.name}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuPortal>
+    </DropdownMenuSub>
   );
 }

@@ -51,8 +51,8 @@ async function SettingsContent() {
           <Card title="Currency" action={<span className="text-sm text-muted-foreground">BDT (৳)</span>} />
 
           <Card title="Expense categories">
-            <p className="-mt-2 text-xs text-muted-foreground">Tap one to rename, recolor or delete it.</p>
-            <CategoryManager categories={categories.map(({ id, name, color }) => ({ id, name, color, ...usage(id) }))} />
+            <p className="-mt-2 text-xs text-muted-foreground">Tap one to rename it, change its icon or color, or delete it.</p>
+            <CategoryManager categories={categories.map(({ id, name, color, icon }) => ({ id, name, color, icon, ...usage(id) }))} />
           </Card>
         </div>
 

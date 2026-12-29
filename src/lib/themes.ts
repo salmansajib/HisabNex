@@ -4,12 +4,14 @@
  *
  * "light" and "dark" have those ids because next-themes uses them to match the device
  * until someone picks a theme.
+ * `page` colors the phone's browser bar, so it is the color at the top of the screen.
  * The names are times of day and skies, never colors. The other ids are older names: they
  * are saved on people's devices, so renaming one would lose their choice.
  */
 export const THEMES = [
   { id: "light", name: "Mist", tone: "light", page: "#f1f3f5" },
   { id: "blossom", name: "Dawn", tone: "light", page: "#f1f3f5" },
+  { id: "noon", name: "Noon", tone: "light", page: "#8df0c0" },
   { id: "dark", name: "Nightfall", tone: "dark", page: "#07090b" },
   { id: "ocean", name: "Midnight", tone: "dark", page: "#07090b" },
   { id: "plum", name: "Eclipse", tone: "dark", page: "#07090b" },

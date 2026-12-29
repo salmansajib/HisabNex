@@ -5,17 +5,18 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AddCategoryChip, AddCategoryForm } from "@/components/hisab/add-category";
+import { CategoryIcon } from "@/components/hisab/bits";
 import { ConfirmDelete } from "@/components/hisab/confirm-delete";
 import { removeCategory } from "@/lib/data/actions";
 import { formatMoney } from "@/lib/format";
 import { button, chip } from "@/lib/ui";
-import { themed } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 export type ManagedCategory = {
   id: string;
   name: string;
   color: string | null;
+  icon: string | null;
   expenseCount: number;
   expenseTotal: number;
 };
@@ -26,7 +27,7 @@ const isFallback = (c: { name: string }) => c.name.toLowerCase() === FALLBACK;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Settings: category chips. Tap one to rename, recolor or delete it. */
+/** Settings: category chips. Tap one to change its name, icon or color, or delete it. */
 export function CategoryManager({ categories }: { categories: ManagedCategory[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -51,7 +52,7 @@ export function CategoryManager({ categories }: { categories: ManagedCategory[] 
             aria-label={`Edit ${c.name}`}
             className={chip(editing === c.id)}
           >
-            <span className="size-2 rounded-full" style={{ background: themed(c.color) }} aria-hidden />
+            <CategoryIcon name={c.name} icon={c.icon} className={cn("size-4", editing !== c.id && "text-muted-foreground")} />
             {c.name}
           </button>
         ))}
