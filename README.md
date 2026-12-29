@@ -82,7 +82,20 @@ HisabNex is private. There is no sign-up page: the owner creates each account in
 | Remove someone | Delete the user. This also deletes all their contacts, ledger entries and expenses. |
 | Forgotten password | They tap **Forgot password?** on the sign-in page and get a reset link by email (set up below). If email isn't working, run the second query below and send them the temporary password. |
 
-A page that is already open can keep working until its access token expires (one hour by default).
+Ending a session takes effect at once: the database refuses it on the next request.
+
+### How long a sign-in lasts
+
+| "Keep me signed in" | Ends after no use for | Always ends after |
+|---------------------|-----------------------|-------------------|
+| Off (default)       | 1 hour, or when the browser closes | 24 hours |
+| On                  | 7 days                | 30 days |
+
+- The limits are in `0003_session_limits.sql`, so they also hold for someone who calls the Supabase API with a stolen token. To change them, edit `private.session_is_live()` in a new migration, plus the matching times in `src/lib/supabase/cookies.ts` and `src/components/auth/idle-watch.tsx`.
+- **Run `0003_session_limits.sql` right before deploying.** It signs everyone out, and until the new version is live the old one shows empty pages. Nothing is lost.
+- **A new table needs the "live session" policy too**, next to its "own rows" policies. Copy it from that file.
+- **Sign out** ends the session on this device. **Settings → Account → Sign out everywhere** ends all of them.
+- The session cookies can't be read by page scripts, so use Supabase from the server only (`src/lib/supabase/server.ts`). In production builds they need HTTPS or localhost.
 
 End a user's sessions (SQL Editor):
 
@@ -147,7 +160,7 @@ src/
 │  └─ motion/          # Sliding selection, count-up, GSAP setup
 ├─ lib/
 │  ├─ data/            # data layer (dummy data now, Supabase later)
-│  ├─ supabase/        # browser/server clients, proxy helper
+│  ├─ supabase/        # server client, session cookies, proxy helper
 │  └─ validations/     # zod schemas
 ├─ types/database.ts   # database types
 └─ proxy.ts            # session refresh and route guard (Next 16's middleware)

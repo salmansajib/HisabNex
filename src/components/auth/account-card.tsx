@@ -1,7 +1,7 @@
-import { LogOut } from "lucide-react";
+import { LogOut, MonitorSmartphone } from "lucide-react";
 
 import { ChangePassword } from "@/components/auth/change-password";
-import { signOut } from "@/lib/auth/actions";
+import { signOut, signOutEverywhere } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/user";
 import { RailTooltip } from "@/components/shell/rail-tooltip";
 import { button, iconButton } from "@/lib/ui";
@@ -73,6 +73,12 @@ export async function AccountCard({ compact = false }: { compact?: boolean }) {
         </form>
       </div>
       <ChangePassword email={user.email} />
+      <form action={signOutEverywhere} className="flex flex-col">
+        <button type="submit" className={button.quiet}>
+          <MonitorSmartphone className="size-4" aria-hidden />
+          Sign out everywhere
+        </button>
+      </form>
     </div>
   );
 }

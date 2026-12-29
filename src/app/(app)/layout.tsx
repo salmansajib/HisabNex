@@ -1,11 +1,15 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { AccountCard, AccountCardSkeleton } from "@/components/auth/account-card";
+import { IdleWatch } from "@/components/auth/idle-watch";
 import { OpenQuickAddFromUrl } from "@/components/quick-add/open-from-url";
 import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TabBar } from "@/components/shell/tab-bar";
+import { KEEP_COOKIE } from "@/lib/supabase/cookies";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCategories, getContactsWithBalances, getToday } from "@/lib/data";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -38,6 +42,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense>
         <OpenQuickAddFromUrl />
       </Suspense>
+      <Suspense>
+        <IdleWatchIfShort />
+      </Suspense>
     </QuickAddProvider>
   );
+}
+
+/** Reads a cookie, so it needs its own boundary. */
+async function IdleWatchIfShort() {
+  if (!isSupabaseConfigured || (await cookies()).has(KEEP_COOKIE)) return null;
+  return <IdleWatch />;
 }

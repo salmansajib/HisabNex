@@ -15,6 +15,7 @@ import { loginSchema } from "@/lib/validations/auth";
 const LINK_ERRORS: Record<string, string> = {
   link: "That link has expired or was already used. Sign in with your password instead.",
 };
+const ENDED = "Your session ended, so sign in again. If you were saving something, check that it’s there.";
 
 /** Sign-in form. Accounts are created by the owner in Supabase, so there is no sign-up. Reads `?next=` and `?error=` from the URL. */
 export function AuthForm() {
@@ -27,10 +28,17 @@ export function AuthForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   const error = state.error ?? linkError;
+  const ended = params.get("error") === "ended" && !state.error;
 
   return (
     <form action={action} className="flex flex-col gap-3" {...formProps}>
       <input type="hidden" name="next" value={next} />
+
+      {ended && (
+        <p role="status" className="rounded-lg bg-sunken px-4 py-3 text-sm font-medium">
+          {ENDED}
+        </p>
+      )}
 
       <AuthField
         icon={Mail}
@@ -62,9 +70,24 @@ export function AuthForm() {
         }
       />
 
-      <Link href="/forgot-password" className={cn(textLink, "self-end")}>
-        Forgot password?
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 px-1 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="keep"
+            defaultChecked={state.values?.keep}
+            aria-describedby="keep-hint"
+            className="size-[18px] accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          />
+          Keep me signed in
+        </label>
+        <Link href="/forgot-password" className={textLink}>
+          Forgot password?
+        </Link>
+        <p id="keep-hint" className="basis-full px-1 text-xs text-muted-foreground">
+          For up to 30 days. Leave it off on a shared device.
+        </p>
+      </div>
 
       {error && !hasErrors && (
         <p role="alert" className="text-sm font-semibold text-give">
