@@ -3,15 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { format, parseISO } from "date-fns";
-import { ArrowDownLeft, ArrowUpRight, BellRing, ChevronLeft, ListOrdered, MoreHorizontal, Phone, Share } from "lucide-react";
-import { button, iconButton, rowTile } from "@/lib/ui";
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ListOrdered } from "lucide-react";
+import { iconButton, rowTile } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 import { BalanceDial } from "@/components/hisab/balance-dial";
-import { RowAmount, RowText } from "@/components/hisab/bits";
+import { ContactAvatar, RowAmount, RowText } from "@/components/hisab/bits";
+import { ContactMenu, ContactQuickActions } from "@/components/hisab/contact-actions";
+import { BalanceBand, Passbook } from "@/components/hisab/passbook";
 import { EditEntryButton } from "@/components/quick-add/edit-entry-button";
 import { EntryActionBar } from "@/components/quick-add/quick-actions";
-import { getContact, getStatement } from "@/lib/data";
+import { statementText } from "@/lib/contact-message";
+import { getContact, getStatement, getToday } from "@/lib/data";
 import { editFromLedger } from "@/lib/entry-edit";
 import { formatMoney, ledgerEntryLabel } from "@/lib/format";
 
@@ -39,7 +42,7 @@ export default function ContactPage({ params }: PageProps<"/ledger/[contactId]">
 async function ContactStatement({ params }: { params: PageProps<"/ledger/[contactId]">["params"] }) {
   const { contactId } = await params;
   if (contactId === PLACEHOLDER) notFound();
-  const [contact, rows] = await Promise.all([getContact(contactId), getStatement(contactId)]);
+  const [contact, rows, today] = await Promise.all([getContact(contactId), getStatement(contactId), getToday()]);
   if (!contact) notFound();
 
   const sum = (type: "gave" | "got") => rows.reduce((s, r) => (r.type === type ? s + r.amount : s), 0);
@@ -47,69 +50,76 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
   const first = rows.at(-1);
   const due = rows.find((r) => r.due_date)?.due_date;
 
+  // Only what the buttons need goes to the browser.
+  const { id, name, phone, note, entryCount, purchaseCount } = contact;
+  // To the paisa, so a rounding error in the sum can't show up as a balance.
+  const managed = { id, name, phone, note, entryCount, purchaseCount, balance: Math.round(contact.balance * 100) / 100 };
+  const statement = statementText({
+    balance: managed.balance,
+    entries: rows.slice(0, 5).map((r) => ({
+      date: r.entry_date,
+      type: r.type,
+      amount: r.amount,
+      credit: r.purchase !== null,
+      balanceBefore: r.balanceBefore,
+    })),
+    total: rows.length,
+    today,
+  });
+
+  const label = contact.balance === 0 ? "All settled" : contact.balance > 0 ? "Owes you" : "You owe";
+  const since = [due && `Due ${format(parseISO(due), "d MMM")}`, first && `Since ${format(parseISO(first.entry_date), "d MMM yyyy")}`]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="flex flex-col gap-4 pb-24 md:pb-0">
+    // Not the full width of a large screen, so a row's date and balance stay easy to connect.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <header className="flex min-h-11 items-center gap-3">
         <Link href="/ledger" aria-label="Back to ledger" className={cn(iconButton, "glass text-foreground")}>
           <ChevronLeft className="size-5" strokeWidth={2.2} aria-hidden />
         </Link>
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center">
-          <h1 className="max-w-full truncate text-[17px] leading-6 font-bold">{contact.name}</h1>
-          <span className="max-w-full truncate text-xs text-muted-foreground">{contact.phone ?? "No phone number"}</span>
+        <span className="hidden md:block">
+          <ContactAvatar id={id} name={name} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center md:items-start md:text-left">
+          <h1 className="max-w-full truncate text-[17px] leading-6 font-bold md:text-xl">{name}</h1>
+          <span className="max-w-full truncate text-xs text-muted-foreground">{phone ?? "No phone number"}</span>
         </div>
-        <button type="button" aria-label="More options" className={cn(iconButton, "glass text-foreground")}>
-          <MoreHorizontal className="size-5" aria-hidden />
-        </button>
+        <div className="flex gap-2">
+          <ContactQuickActions compact contact={managed} statement={statement} className="hidden md:flex" />
+          <ContactMenu contact={managed} />
+        </div>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-[1fr_1.2fr] md:items-start">
-        <div className="flex flex-col gap-4 md:sticky md:top-8">
-          <section aria-label="Balance" className="flex flex-col gap-4">
-            <BalanceDial
-              balance={contact.balance}
-              gave={gave}
-              got={got}
-              label={contact.balance === 0 ? "All settled" : contact.balance > 0 ? "Owes you" : "You owe"}
-            />
-            {(first || due) && (
-              <p className="text-center text-[13px] text-muted-foreground">
-                {[due && `Due ${format(parseISO(due), "d MMM")}`, first && `Since ${format(parseISO(first.entry_date), "d MMM yyyy")}`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-            <dl className="grid grid-cols-3 gap-2">
-              {[
-                { label: "You gave", value: formatMoney(gave), icon: ArrowUpRight, tone: "text-give" },
-                { label: "You got", value: formatMoney(got), icon: ArrowDownLeft, tone: "text-get" },
-                { label: "Entries", value: rows.length, icon: ListOrdered, tone: "text-primary" },
-              ].map(({ label, value, icon: Icon, tone }) => (
-                <div key={label} className="glass-card flex min-w-0 flex-col gap-1 rounded-xl px-3 py-3 max-[359px]:px-2">
-                  <dt className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground max-[359px]:gap-1">
-                    <Icon className={cn("size-4 shrink-0 max-[359px]:size-3.5", tone)} strokeWidth={2.3} aria-hidden />
-                    {label}
-                  </dt>
-                  <dd className="tabular truncate text-[17px] font-bold tracking-tight">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: "Remind", icon: BellRing },
-                { label: "Share", icon: Share },
-                { label: "Call", icon: Phone },
-              ].map(({ label, icon: Icon }) => (
-                <button key={label} type="button" className={cn(button.quiet, "px-2 max-[359px]:gap-1 max-[359px]:px-1 max-[359px]:text-xs")}>
-                  <Icon className="size-4 shrink-0" aria-hidden />
+      {/* From `md` up: the balance across the page, and the statement as a table. */}
+      <div className="rise-list hidden flex-col gap-4 md:flex">
+        <BalanceBand contactId={id} balance={managed.balance} gave={gave} got={got} label={label} since={since} />
+        <Passbook rows={rows} gave={gave} got={got} today={today} />
+      </div>
+
+      {/* Phones: the dial, and the statement as tiles. */}
+      <div className="flex flex-col gap-4 md:hidden">
+        <section aria-label="Balance" className="flex flex-col gap-4">
+          <BalanceDial balance={contact.balance} gave={gave} got={got} label={label} />
+          {since && <p className="text-center text-[13px] text-muted-foreground">{since}</p>}
+          <dl className="grid grid-cols-3 gap-2">
+            {[
+              { label: "You gave", value: formatMoney(gave), icon: ArrowUpRight, tone: "text-give" },
+              { label: "You got", value: formatMoney(got), icon: ArrowDownLeft, tone: "text-get" },
+              { label: "Entries", value: rows.length, icon: ListOrdered, tone: "text-primary" },
+            ].map(({ label, value, icon: Icon, tone }) => (
+              <div key={label} className="glass-card flex min-w-0 flex-col gap-1 rounded-xl px-3 py-3 max-[359px]:px-2">
+                <dt className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground max-[359px]:gap-1">
+                  <Icon className={cn("size-4 shrink-0 max-[359px]:size-3.5", tone)} strokeWidth={2.3} aria-hidden />
                   {label}
-                </button>
-              ))}
-            </div>
-          </section>
-          <div className="hidden md:block">
-            <EntryActionBar contactId={contact.id} />
-          </div>
-        </div>
+                </dt>
+                <dd className="tabular truncate text-[17px] font-bold tracking-tight">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <ContactQuickActions contact={managed} statement={statement} />
+        </section>
 
         <div className="flex flex-col gap-2">
           <div className="flex min-h-7 items-center justify-between px-1">
@@ -118,8 +128,7 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
           </div>
           <section className="rise-list flex flex-col gap-2">
             {rows.map((r) => {
-              const gave = r.type === "gave";
-              const tone = r.purchase ? undefined : gave ? "give" : "get";
+              const tone = r.purchase ? undefined : r.type === "gave" ? "give" : "get";
               const d = parseISO(r.entry_date);
               return (
                 <EditEntryButton
@@ -144,10 +153,8 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
             })}
           </section>
         </div>
-      </div>
 
-      <div className="md:hidden">
-        <EntryActionBar contactId={contact.id} />
+        <EntryActionBar contactId={id} />
       </div>
     </div>
   );

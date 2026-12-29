@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * People with their balances as lines from a shared middle: to the left when they owe you, to
- * the right when you owe them, the same sides as the net position scale. The longest line is
+ * the right when you owe them, the same sides as in the net position card. The longest line is
  * the biggest balance, and the lines have the only color.
  *
  * The line sits under the name in a narrow card, and between the name and the amount in a wide one.

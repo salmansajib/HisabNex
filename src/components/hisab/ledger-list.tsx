@@ -21,12 +21,12 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 export function LedgerList({
   contacts,
-  history,
+  totals,
   today,
 }: {
   contacts: ContactWithBalance[];
-  /** Balances at the end of each recent day, by contact id. */
-  history: Record<string, number[]>;
+  /** Everything owed to you and everything you owe. */
+  totals: { receivable: number; payable: number };
   today: string;
 }) {
   const params = useSearchParams();
@@ -37,7 +37,11 @@ export function LedgerList({
   const [query, setQuery] = useState("");
 
   const onSide = useMemo(
-    () => contacts.filter((c) => filter === "all" || (filter === "get" ? c.balance > 0 : c.balance < 0)),
+    () =>
+      contacts
+        .filter((c) => filter === "all" || (filter === "get" ? c.balance > 0 : c.balance < 0))
+        // Biggest balance first, settled last. Equal ones keep their order: most recent activity first.
+        .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)),
     [contacts, filter],
   );
   const visible = useMemo(() => {
@@ -88,7 +92,7 @@ export function LedgerList({
             )}
           >
             {visible.map((c) => (
-              <ContactCard key={c.id} contact={c} history={history[c.id] ?? []} today={today} />
+              <ContactCard key={c.id} contact={c} total={c.balance > 0 ? totals.receivable : totals.payable} today={today} />
             ))}
           </section>
         </div>

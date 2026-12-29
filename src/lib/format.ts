@@ -23,6 +23,14 @@ export function splitMoney(value: number) {
 /** A part of a whole, 0 to 1: "35%", or "<1%" when it would round to nothing. */
 export const formatShare = (share: number) => (share > 0 && share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`);
 
+/** How much of everything given or borrowed has been paid back, 0 to 1 and in words. */
+export function paidBack(balance: number, gave: number, got: number) {
+  const most = Math.max(gave, got);
+  const share = most > 0 ? Math.min(gave, got) / most : 0;
+  // Never "100%" while something is still owed.
+  return { share, percent: balance !== 0 && share > 0.99 ? "99%" : formatShare(share) };
+}
+
 /** "Today", "Yesterday", or "Mon, 8 Dec". */
 export function formatDayLabel(date: string, today: string) {
   const diff = differenceInCalendarDays(parseISO(today), parseISO(date));

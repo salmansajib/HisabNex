@@ -1,20 +1,35 @@
 import Link from "next/link";
+import { useId } from "react";
 
-import { formatMoney, splitMoney } from "@/lib/format";
+import type { NetDay } from "@/lib/data";
+import { formatMoney, formatShortDate, splitMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * Home's main card: your net position over a fine scale that leans to the heavier side.
- * The number is large but light, and stays neutral: the scale has the only color.
+ * Home's main card: your net position, over a line of where it has been against zero.
+ * The number is large but light, and stays neutral: the line has the only color.
  */
-export function NetHero({ receivable, payable, className }: { receivable: number; payable: number; className?: string }) {
+export function NetHero({
+  receivable,
+  payable,
+  history,
+  today,
+  className,
+}: {
+  receivable: number;
+  payable: number;
+  /** The net position per day, today last. */
+  history: NetDay[];
+  today: string;
+  className?: string;
+}) {
   const { whole, fraction } = splitMoney(receivable - payable);
   // Read from the rounded amount, so a rounding error in the sum can't tip it.
   const even = !/[1-9]/.test(whole + fraction);
   const digits = even ? "0" : whole.replace(/[−৳]/g, "");
   return (
     <section
-      className={cn("glass-card @container flex min-w-0 flex-col justify-between gap-7 rounded-xl p-5 md:p-4", className)}
+      className={cn("glass-card @container flex min-w-0 flex-col justify-between gap-7 rounded-xl p-4", className)}
     >
       <div className="flex min-w-0 flex-col">
         <h2 className="flex min-h-7 items-center text-[15px] font-bold">Net position</h2>
@@ -31,11 +46,11 @@ export function NetHero({ receivable, payable, className }: { receivable: number
           )}
         </p>
         <p className="mt-2 text-[13px] text-muted-foreground">
-          {even ? "You are even with everyone" : receivable > payable ? "In your favour" : "More to pay than to collect"}
+          {standing(history, today)}
         </p>
       </div>
-      <div className="flex flex-col gap-2 md:gap-3">
-        <Scale receivable={receivable} payable={payable} />
+      <div className="flex flex-col gap-4">
+        <Horizon history={history} today={today} />
         <div className="flex justify-between gap-3">
           <Side kind="get" amount={receivable} />
           <Side kind="give" amount={payable} />
@@ -45,46 +60,97 @@ export function NetHero({ receivable, payable, className }: { receivable: number
   );
 }
 
-/** Ticks on either side of the middle one. */
-const HALF = 24;
+/** Percentages of the plot, rounded so the server and every browser write the same number. */
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Half the thickness of the line, as a percentage of the plot's height. */
+const BAND = 2;
+
+/** How long the balance has been on its side of zero: "Below zero since 26 Dec". */
+function standing(history: NetDay[], today: string) {
+  const side = Math.sign(history[history.length - 1].net);
+  if (side === 0) return "You are even with everyone";
+  const where = side > 0 ? "Above zero" : "Below zero";
+  const before = history.findLastIndex((d) => Math.sign(d.net) !== side);
+  if (before === -1) return `${where} for the last ${history.length} days`;
+  const since = formatShortDate(history[before + 1].date, today);
+  if (since === "Today") return `Went ${where.toLowerCase()} today`;
+  return `${where} since ${since === "Yesterday" ? "yesterday" : since}`;
+}
 
 /**
- * Which side is heavier, and by how much: the marker rests in the middle when both are the same,
- * and at an end when there is only one. The ticks are brightest around it, like a lit instrument.
+ * The net position at the end of each day, as a line over or under zero. Its color changes
+ * where it crosses. The scale always includes zero, so the distance from it is honest.
  */
-function Scale({ receivable, payable }: { receivable: number; payable: number }) {
-  const total = receivable + payable;
-  const place = total > 0 ? payable / total : 0.5;
+function Horizon({ history, today }: { history: NetDay[]; today: string }) {
+  const id = useId();
+  const nets = history.map((d) => d.net);
+  const top = Math.max(0, ...nets);
+  const range = top - Math.min(0, ...nets);
+  const place = (net: number) => (range > 0 ? round2(((top - net) / range) * 100) : 50);
+  const zero = place(0);
+  const points = nets.map((net, i) => ({ x: round2((i / (nets.length - 1)) * 100), y: place(net) }));
+  // Each curve leaves and arrives level, so the line never passes a day's real balance.
+  const line = points
+    .map((p, i) => {
+      if (i === 0) return `M${p.x} ${p.y}`;
+      const prev = points[i - 1];
+      const mid = round2((prev.x + p.x) / 2);
+      return `C${mid} ${prev.y} ${mid} ${p.y} ${p.x} ${p.y}`;
+    })
+    .join("");
+  const last = nets[nets.length - 1];
+  // On the side of zero that the line doesn't start on, so the two don't overlap.
+  const labelAbove = (nets.find((n) => n !== 0) ?? 0) < 0;
+
   return (
-    <div aria-hidden className="relative h-9 md:h-22">
-      <svg className="absolute inset-0 size-full overflow-visible">
-        {Array.from({ length: HALF * 2 + 1 }, (_, i) => {
-          const at = i / (HALF * 2);
-          const x = `${Math.round(at * 10000) / 100}%`;
-          const light = Math.max(0, 1 - Math.abs(at - place) * 2.2);
-          return (
-            <line
-              key={i}
-              x1={x}
-              x2={x}
-              // The ends, the quarters and the middle are longer.
-              y1={i % (HALF / 2) === 0 ? "26%" : "38%"}
-              y2="80%"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-              className={total === 0 || i === HALF ? "stroke-line-strong" : i < HALF ? "stroke-get-mark" : "stroke-give-mark"}
-              opacity={total === 0 ? 0.5 : Math.round((0.3 + 0.7 * light) * 100) / 100}
-            />
-          );
-        })}
-      </svg>
-      {/* As wide as the scale, so moving it by a percentage moves the marker along the scale. */}
-      <span className="lean absolute inset-0" style={{ transform: `translateX(${Math.round((place - 0.5) * 10000) / 100}%)` }}>
-        <span className="absolute top-0 left-1/2 h-full w-[3px] -translate-x-1/2 rounded-full bg-foreground" />
-      </span>
+    <div
+      role="img"
+      aria-label={`Net position over the last ${history.length} days: from ${signedMoney(nets[0])} to ${signedMoney(last)}`}
+      className="flex flex-col gap-3"
+    >
+      <div aria-hidden className="relative h-16 md:h-22">
+        <span className="absolute inset-x-0 border-t border-dashed border-line-strong/60" style={{ top: `${zero}%` }} />
+        <span
+          className={cn("absolute left-0 text-[11px] leading-4 text-muted-foreground", labelAbove ? "-translate-y-[calc(100%+4px)]" : "translate-y-1")}
+          style={{ top: `${zero}%` }}
+        >
+          Zero
+        </span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="draw absolute inset-0 size-full overflow-visible">
+          <defs>
+            {/* Hard changes of color, with a neutral band as thick as the line for days at zero. */}
+            <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+              <stop offset={`${round2(zero - BAND)}%`} style={{ stopColor: "var(--get-mark)" }} />
+              <stop offset={`${round2(zero - BAND)}%`} style={{ stopColor: "var(--line-strong)" }} />
+              <stop offset={`${round2(zero + BAND)}%`} style={{ stopColor: "var(--line-strong)" }} />
+              <stop offset={`${round2(zero + BAND)}%`} style={{ stopColor: "var(--give-mark)" }} />
+            </linearGradient>
+          </defs>
+          <path
+            d={line}
+            fill="none"
+            stroke={range > 0 ? `url(#${id})` : "var(--line-strong)"}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {/* Not in the SVG: it stretches, which would squash the dot. */}
+        <span
+          className="appear absolute right-0 size-2.5 translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"
+          style={{ top: `${place(last)}%` }}
+        />
+      </div>
+      <div aria-hidden className="flex justify-between text-[11px] text-muted-foreground">
+        <span>{formatShortDate(history[0].date, today)}</span>
+        <span>Today</span>
+      </div>
     </div>
   );
 }
+
+const signedMoney = (net: number) => formatMoney(net, net < 0 ? { sign: "minus" } : {});
 
 function Side({ kind, amount }: { kind: "get" | "give"; amount: number }) {
   const get = kind === "get";
@@ -92,12 +158,13 @@ function Side({ kind, amount }: { kind: "get" | "give"; amount: number }) {
     <Link
       href={`/ledger?filter=${kind}`}
       className={cn(
-        "-m-2 flex min-w-0 flex-col rounded-lg p-2 transition active:scale-[0.985] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-primary",
-        !get && "items-end text-right",
+        // One line each when both fit; a long amount goes under its label.
+        "-m-2 flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-lg p-2 transition active:scale-[0.985] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-primary",
+        !get && "justify-end text-right",
       )}
     >
-      <span className="tabular text-[17px] leading-6 font-semibold tracking-tight">{formatMoney(amount)}</span>
       <span className="text-xs text-muted-foreground">{get ? "Owed to you" : "You owe"}</span>
+      <span className="tabular text-[15px] leading-6 font-semibold tracking-tight">{formatMoney(amount)}</span>
     </Link>
   );
 }

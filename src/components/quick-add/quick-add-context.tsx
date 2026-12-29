@@ -12,7 +12,7 @@ export type QuickAddPreset = { kind?: EntryKind; contactId?: string; edit?: Entr
 export type QuickAddOptions = {
   /** balance: positive = they owe you, negative = you owe them. */
   contacts: { id: string; name: string; balance: number }[];
-  categories: { id: string; name: string; color: string | null }[];
+  categories: { id: string; name: string; color: string | null; icon: string | null }[];
   today: string;
 };
 

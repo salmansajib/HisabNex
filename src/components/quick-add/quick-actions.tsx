@@ -36,24 +36,47 @@ export function QuickActions({ className }: { className?: string }) {
 }
 
 /**
- * "On credit / Gave money / Got money" bar pinned to the bottom of a contact statement.
- * Sized by its own width, not the screen's: on tablets it sits in a narrow column, so the
- * icons only show once there is room for them beside the labels.
+ * "On credit / Gave money / Got money" bar docked to the bottom of a contact statement, on
+ * phones, where the tab bar is on other pages. The icons only show once there is room for them beside the labels.
  */
 export function EntryActionBar({ contactId }: { contactId: string }) {
   const { open } = useQuickAdd();
   const go = (p: QuickAddPreset) => () => open({ ...p, contactId });
   return (
-    <div className="glass-float @container fixed inset-x-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-3 gap-2 rounded-full p-1.5 md:static md:inset-auto md:max-w-md">
-      <button type="button" onClick={go({ kind: "credit" })} className={cn(button.primary, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
-        <ShoppingBag className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />On credit
-      </button>
-      <button type="button" onClick={go({ kind: "gave" })} className={cn(button.gave, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
-        <ArrowUpRight className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />Gave money
-      </button>
-      <button type="button" onClick={go({ kind: "got" })} className={cn(button.got, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
-        <ArrowDownLeft className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />Got money
-      </button>
+    <div className="dock fixed inset-x-0 bottom-0 z-40 px-4">
+      <div className="@container grid h-16 grid-cols-3 items-center gap-2">
+        <button type="button" onClick={go({ kind: "credit" })} className={cn(button.primary, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
+          <ShoppingBag className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />On credit
+        </button>
+        <button type="button" onClick={go({ kind: "gave" })} className={cn(button.gave, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
+          <ArrowUpRight className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />Gave money
+        </button>
+        <button type="button" onClick={go({ kind: "got" })} className={cn(button.got, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
+          <ArrowDownLeft className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />Got money
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The same three in the balance card on wider screens. The solid one settles the balance:
+ * "Got money" when they owe you, "Gave money" when you owe them.
+ */
+export function EntryActions({ contactId, balance }: { contactId: string; balance: number }) {
+  const { open } = useQuickAdd();
+  const credit = { label: "On credit", kind: "credit", icon: ShoppingBag } as const;
+  const gave = { label: "Gave money", kind: "gave", icon: ArrowUpRight } as const;
+  const got = { label: "Got money", kind: "got", icon: ArrowDownLeft } as const;
+  const actions = balance > 0 ? [got, gave, credit] : balance < 0 ? [gave, got, credit] : [credit, gave, got];
+  return (
+    <div className="flex flex-wrap gap-2">
+      {actions.map(({ label, kind, icon: Icon }, i) => (
+        <button key={kind} type="button" onClick={() => open({ kind, contactId })} className={cn(i === 0 ? button.primary : button.quiet, "px-4")}>
+          <Icon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden />
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

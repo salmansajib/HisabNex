@@ -187,7 +187,7 @@ export async function getContactsWithBalances(): Promise<ContactWithBalance[]> {
 }
 
 /** Each contact's balance at the end of each of the last `days` days, today last. */
-export async function getDailyBalances(days: number): Promise<Record<string, number[]>> {
+async function getDailyBalances(days: number): Promise<Record<string, number[]>> {
   const [s, today] = await Promise.all([load(), getToday()]);
   const dates = Array.from({ length: days }, (_, i) => format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"));
   return Object.fromEntries(
@@ -210,6 +210,21 @@ export async function getLedgerTotals() {
     payable: -payable.reduce((s, c) => s + c.balance, 0),
     payableCount: payable.length,
   };
+}
+
+export type NetDay = { /** "YYYY-MM-DD" */ date: string; net: number };
+
+/**
+ * What everyone owes you minus what you owe, at the end of each of the last `days` days, today last.
+ * Today is the current total, so it always matches `getLedgerTotals`, even with entries dated ahead.
+ */
+export async function getNetHistory(days: number): Promise<NetDay[]> {
+  const [daily, contacts, today] = await Promise.all([getDailyBalances(days), getContactsWithBalances(), getToday()]);
+  const paisa = (n: number) => Math.round(n * 100) / 100;
+  return Array.from({ length: days }, (_, i) => ({
+    date: format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"),
+    net: paisa(contacts.reduce((sum, c) => sum + (i === days - 1 ? c.balance : daily[c.id][i]), 0)),
+  }));
 }
 
 export async function getContact(id: string) {
@@ -351,6 +366,7 @@ export async function deleteContact(id: string): Promise<{ ok: true; name: strin
 export async function createCategory(input: {
   name: string;
   color: string;
+  icon: string | null;
 }): Promise<{ ok: true; category: ExpenseCategory } | Failure> {
   const { supabase, categories } = await load();
   const name = input.name.trim();
@@ -359,7 +375,7 @@ export async function createCategory(input: {
 
   const { data, error } = await supabase
     .from("expense_categories")
-    .insert({ name, color: input.color })
+    .insert({ name, color: input.color, icon: input.icon })
     .select()
     .single();
   if (error) return failed(error, "add the category");
@@ -370,10 +386,10 @@ export async function createCategory(input: {
 export const FALLBACK_CATEGORY = "Other";
 const isFallback = (c: { name: string }) => sameName(c.name, FALLBACK_CATEGORY);
 
-/** Renames or recolors a category. "Other" keeps its name. */
+/** Changes a category's name, color or icon. "Other" keeps its name. */
 export async function updateCategory(
   id: string,
-  input: { name: string; color: string },
+  input: { name: string; color: string; icon: string | null },
 ): Promise<{ ok: true; category: ExpenseCategory } | Failure> {
   const { supabase, categories } = await load();
   const category = categories.find((c) => c.id === id);
@@ -386,7 +402,7 @@ export async function updateCategory(
 
   const { data, error } = await supabase
     .from("expense_categories")
-    .update({ name, color: input.color })
+    .update({ name, color: input.color, icon: input.icon })
     .eq("id", id)
     .select()
     .single();

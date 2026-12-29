@@ -6,7 +6,7 @@ import { PageSkeleton } from "@/components/hisab/page-skeleton";
 import { AddContactButton } from "@/components/hisab/add-contact";
 import { BalanceTile, PageHeader } from "@/components/hisab/bits";
 import { LedgerList } from "@/components/hisab/ledger-list";
-import { getContactsWithBalances, getDailyBalances, getLedgerTotals, getToday } from "@/lib/data";
+import { getContactsWithBalances, getLedgerTotals, getToday } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Ledger" };
 
@@ -19,9 +19,8 @@ export default function LedgerPage() {
 }
 
 async function LedgerContent() {
-  const [contacts, history, totals, today] = await Promise.all([
+  const [contacts, totals, today] = await Promise.all([
     getContactsWithBalances(),
-    getDailyBalances(14),
     getLedgerTotals(),
     getToday(),
   ]);
@@ -39,7 +38,7 @@ async function LedgerContent() {
 
       {/* useSearchParams() needs a Suspense boundary with Cache Components. */}
       <Suspense fallback={<div className="glass h-96 animate-pulse rounded-xl" />}>
-        <LedgerList contacts={contacts} history={history} today={today} />
+        <LedgerList contacts={contacts} totals={totals} today={today} />
       </Suspense>
     </div>
   );

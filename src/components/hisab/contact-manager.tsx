@@ -4,40 +4,13 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { AddContactChip, AddContactForm, type EditableContact } from "@/components/hisab/add-contact";
+import { AddContactChip, AddContactForm } from "@/components/hisab/add-contact";
 import { ContactAvatar, RowText } from "@/components/hisab/bits";
-import { ConfirmDelete } from "@/components/hisab/confirm-delete";
-import { removeContact } from "@/lib/data/actions";
-import { balanceLabel, formatMoney } from "@/lib/format";
+import { DeleteContact, type ManagedContact } from "@/components/hisab/delete-contact";
+import { balanceLabel } from "@/lib/format";
 
 import { iconButton } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-
-export type ManagedContact = EditableContact & {
-  /** Positive: they owe you. Negative: you owe them. */
-  balance: number;
-  entryCount: number;
-  purchaseCount: number;
-};
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-/** What else goes when this contact is deleted, for the warning. */
-function consequences(c: ManagedContact) {
-  if (c.entryCount === 0) return ["They have no entries, so nothing else changes."];
-  const list = [`All ${plural(c.entryCount, "ledger entry", "ledger entries")} with ${c.name}.`];
-  if (c.purchaseCount > 0) {
-    list.push(`${plural(c.purchaseCount, "credit purchase")} from Expenses, so those months’ totals go down.`);
-  }
-  if (c.balance !== 0) {
-    list.push(
-      c.balance > 0
-        ? `The ${formatMoney(c.balance)} they still owe you will no longer be tracked.`
-        : `The ${formatMoney(c.balance)} you still owe them will no longer be tracked.`,
-    );
-  }
-  return list;
-}
 
 /** Settings: every contact, with edit and delete, plus "New". */
 export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
@@ -119,20 +92,7 @@ export function ContactManager({ contacts }: { contacts: ManagedContact[] }) {
         />
       )}
 
-      <ConfirmDelete
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={`Delete ${deleting?.name ?? "contact"}?`}
-        description={deleting?.entryCount ? "This can’t be undone. It also deletes:" : "This can’t be undone."}
-        consequences={deleting ? consequences(deleting) : []}
-        confirmLabel="Delete contact"
-        onConfirm={async () => {
-          if (!deleting) return;
-          const result = await removeContact(deleting.id);
-          if (!result.ok) return result.error;
-          toast.success(`Deleted “${result.name}”`);
-        }}
-      />
+      <DeleteContact contact={deleting} open={confirmOpen} onOpenChange={setConfirmOpen} />
     </div>
   );
 }
