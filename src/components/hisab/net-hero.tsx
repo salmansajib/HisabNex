@@ -29,7 +29,7 @@ export function NetHero({
   const digits = even ? "0" : whole.replace(/[−৳]/g, "");
   return (
     <section
-      className={cn("glass-card @container flex min-w-0 flex-col justify-between gap-7 rounded-xl p-4", className)}
+      className={cn("net-card @container [--rise-from:1] flex min-w-0 flex-col justify-between gap-7 rounded-xl p-4", className)}
     >
       <div className="flex min-w-0 flex-col">
         <h2 className="flex min-h-7 items-center text-[15px] font-bold">Net position</h2>

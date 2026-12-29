@@ -108,20 +108,20 @@ async function DashboardContent() {
       />
 
       {/* Row 1: position, this week. On phones the quick actions sit between them. */}
-      <div className="rise-list grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="rise-list grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <NetHero receivable={totals.receivable} payable={totals.payable} history={netHistory} today={today} />
 
         <div className="md:hidden">
           <QuickActions />
         </div>
 
-        <Card title="Spending this week" action={<CardLink href="/expenses">See all</CardLink>} className="xl:col-span-2">
+        <Card title="Spending this week" action={<CardLink href="/expenses">See all</CardLink>} className="lg:col-span-2">
           <WeekChart days={days.slice(-7)} today={today} previousTotal={previousTotal} />
         </Card>
       </div>
 
       {/* Row 2: categories, recent activity, top balances */}
-      <div className="rise-list grid gap-4 [--from:3] md:grid-cols-2 xl:grid-cols-3">
+      <div className="rise-list grid gap-4 [--from:3] md:grid-cols-2 lg:grid-cols-3">
         <Card title={`Spent in ${formatMonth(month).split(" ")[0]}`} action={<span className="tabular text-[15px] font-bold">{formatMoney(spent)}</span>}>
           {slices.length === 0 ? (
             <EmptyState>No expenses this month yet.</EmptyState>
@@ -140,7 +140,7 @@ async function DashboardContent() {
           )}
         </Card>
 
-        <Card title="Top balances" action={<CardLink href="/ledger">See all</CardLink>} className="md:col-span-2 xl:col-span-1">
+        <Card title="Top balances" action={<CardLink href="/ledger">See all</CardLink>} className="md:col-span-2 lg:col-span-1">
           {topBalances.length === 0 ? (
             <EmptyState>Everyone is settled.</EmptyState>
           ) : (

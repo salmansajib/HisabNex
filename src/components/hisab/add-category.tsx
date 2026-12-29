@@ -9,7 +9,7 @@ import { CATEGORY_ICONS, suggestIcon } from "@/lib/category-icons";
 import { addCategory, editCategory } from "@/lib/data/actions";
 import { button, chipNew, field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { themed } from "@/lib/themes";
+import { themed } from "@/lib/colors";
 import { CATEGORY_COLORS, categorySchema } from "@/lib/validations/category";
 
 type NewCategory = { id: string; name: string; color: string | null; icon: string | null };
@@ -129,7 +129,7 @@ export function AddCategoryForm({
               title={key ? CATEGORY_ICONS[key].label : "Initials"}
               className={cn(
                 "flex h-10 items-center justify-center rounded-lg transition active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-primary",
-                icon === key ? "bg-sunken text-primary dark:bg-foreground/10" : "text-muted-foreground hover:bg-sunken hover:text-foreground dark:hover:bg-foreground/5",
+                icon === key ? "bg-foreground/10 text-primary" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
               )}
             >
               {key ? <CategoryIcon icon={key} /> : <span className="text-[13px] font-bold">Aa</span>}

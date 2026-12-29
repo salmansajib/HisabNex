@@ -127,8 +127,8 @@ export function WeekChart({
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="draw absolute inset-0 size-full overflow-visible">
         <defs>
           <linearGradient id={`${id}-fill`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-            <stop offset="0" style={{ stopColor: "var(--mark)", stopOpacity: 0.38 }} />
-            <stop offset="1" style={{ stopColor: "var(--mark)", stopOpacity: 0 }} />
+            <stop offset="0" style={{ stopColor: "var(--lit)", stopOpacity: 0.38 }} />
+            <stop offset="1" style={{ stopColor: "var(--lit)", stopOpacity: 0 }} />
           </linearGradient>
         </defs>
         <path d={`${line}L100 100L0 100Z`} fill={`url(#${id}-fill)`} />
@@ -153,7 +153,7 @@ export function WeekChart({
             />
           </span>
           <span
-            className={cn("appear absolute top-0 left-0 size-4 rounded-full border-[3px] border-foreground bg-mark", GLIDE)}
+            className={cn("appear absolute top-0 left-0 size-4 rounded-full border-[3px] border-foreground bg-(--lit)", GLIDE)}
             style={{ transform: `translate(calc(${litPoint.x}cqw - 50%), calc(${litPoint.y}cqh - 50%))`, filter: "var(--chart-glow)" }}
           />
           {/* Centered over the day; the first and last lean inward to stay on the card. */}

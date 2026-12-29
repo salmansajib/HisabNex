@@ -55,3 +55,6 @@ export const rowTile = `${ROW} glass rounded-xl px-3.5`;
 
 /** A list row inside a card. Give the list -mx-2 so its text lines up with the card title. */
 export const rowInCard = `${ROW} rounded-lg px-2`;
+
+/** The row at the top of every page. From `md` up its height is fixed, so the first cards start on the same line on all of them. */
+export const pageHeader = "on-sky flex min-h-11 items-center gap-3 md:h-14";

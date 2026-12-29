@@ -5,9 +5,9 @@ import { AccountCard, AccountCardSkeleton } from "@/components/auth/account-card
 import { IdleWatch } from "@/components/auth/idle-watch";
 import { OpenQuickAddFromUrl } from "@/components/quick-add/open-from-url";
 import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
-import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
-import { Sidebar } from "@/components/shell/sidebar";
-import { TabBar } from "@/components/shell/tab-bar";
+import { QuickAddSheetLoader } from "@/components/quick-add/quick-add-sheet-loader";
+import { AccountProvider } from "@/components/shell/account-slot";
+import { Dock } from "@/components/shell/dock";
 import { KEEP_COOKIE } from "@/lib/supabase/cookies";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCategories, getContactsWithBalances, getToday } from "@/lib/data";
@@ -24,21 +24,20 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <QuickAddProvider options={options}>
-      <div className="flex min-h-dvh">
-        <Sidebar
-          account={
-            // Reads the session cookie, so it streams in behind its own boundary.
-            <Suspense fallback={<AccountCardSkeleton compact />}>
-              <AccountCard compact />
-            </Suspense>
-          }
-        />
-        <div className="min-w-0 flex-1 px-4 pt-6 pb-[calc(4rem+env(safe-area-inset-bottom)+1.5rem)] md:px-8 md:pt-8 md:pb-8">
+      <AccountProvider
+        account={
+          // Reads the session cookie, so it streams in behind its own boundary.
+          <Suspense fallback={<AccountCardSkeleton compact />}>
+            <AccountCard compact />
+          </Suspense>
+        }
+      >
+        <div className="min-h-dvh px-4 pt-6 pb-[calc(var(--dock-clear)+1.5rem)] md:px-8 md:pt-4">
           <main className="mx-auto w-full max-w-[1440px] min-w-0">{children}</main>
         </div>
-      </div>
-      <TabBar />
-      <QuickAddSheet />
+      </AccountProvider>
+      <Dock />
+      <QuickAddSheetLoader />
       <Suspense>
         <OpenQuickAddFromUrl />
       </Suspense>

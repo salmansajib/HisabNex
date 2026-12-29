@@ -74,7 +74,7 @@ export function QuickAddSheet() {
     );
   }
 
-  // autoFocus: vaul otherwise leaves focus on the tab bar's + button, which it then aria-hides.
+  // autoFocus: vaul otherwise leaves focus on the dock's + button, which it then aria-hides.
   return (
     <Drawer open={isOpen} onOpenChange={setOpen} autoFocus>
       <DrawerContent className="glass-sheet border-x-0 border-b-0">

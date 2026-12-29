@@ -8,17 +8,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f1f3f5" />
+    <meta name="theme-color" content="#07090b" />
     <title>Offline · HisabNex</title>
     <style>
-      :root { --page: #f1f3f5; --card: #fcfcfd; --line: #dde1e6; --ink: #14181c; --muted: #545e68; --primary: #2b69a8; --on-primary: #fcfcfd; --accent: var(--primary); color-scheme: light; }
-      [data-theme="blossom"] { --primary: #8f4c9b; }
-      [data-theme="noon"] { --page: #e6f6ee; --card: #fbfefc; --line: #cfe3d9; --ink: #07120d; --muted: #44584f; --primary: #046b4b; --on-primary: #fbfefc; }
-      [data-theme="dark"], [data-theme="ocean"], [data-theme="plum"], [data-theme="ember"] { --page: #07090b; --card: #14181c; --line: #293036; --ink: #f3f6f7; --muted: #a5afb6; color-scheme: dark; }
-      [data-theme="dark"] { --primary: #2ee59a; --on-primary: #04120c; }
-      [data-theme="ocean"] { --primary: #8fbcf7; --on-primary: #0a1c33; }
-      [data-theme="plum"] { --primary: #c4adf7; --on-primary: #1d1136; }
-      [data-theme="ember"] { --primary: #f8b88b; --on-primary: #2e1605; }
+      :root { --page: #07090b; --card: #14181c; --line: #293036; --ink: #f3f6f7; --muted: #a5afb6; --primary: #2ee59a; --on-primary: #04120c; --accent: var(--primary); color-scheme: dark; }
+      [data-theme="golden-hour"] { --page: #0b0806; --card: #1a1613; --line: #352d27; --ink: #f8f4ef; --muted: #b8aca0; --primary: #ffc53d; --on-primary: #1f1300; }
+      [data-theme="blue-hour"] { --page: #05070f; --card: #121622; --line: #283046; --ink: #f2f5fb; --muted: #a3adc2; --primary: #6b9dff; --on-primary: #030b1f; }
+      [data-theme="starlight"] { --page: #000000; --card: #111112; --line: #2a2a2d; --ink: #f4f4f6; --muted: #a6a6ab; --primary: #f4f4f6; --on-primary: #0a0a0b; }
+      [data-theme="first-light"] { --page: #ffc53d; --card: #ffffff; --line: #ffffff; --ink: #1c1405; --muted: #584e3c; --primary: #1c1405; --on-primary: #ffc53d; --accent: #ffb81f; color-scheme: light; }
+      [data-theme="clear-sky"] { --page: #1a59e6; --card: #ffffff; --line: #ffffff; --ink: #0a1530; --muted: #4a5775; --primary: #124fe0; --on-primary: #ffffff; color-scheme: light; }
+      [data-theme="silver-lining"] { --page: #d3d9df; --card: #fbfcfd; --line: #fbfcfd; --ink: #0b0f12; --muted: #424c56; --primary: #0e1215; --on-primary: #2ee59a; --accent: #0a8f60; color-scheme: light; }
 
       * { box-sizing: border-box; margin: 0; }
       body { display: flex; min-height: 100dvh; align-items: center; justify-content: center; padding: 40px 16px; background: var(--page); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -30,22 +29,13 @@
       button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     </style>
     <script>
-      // Same rule as the app: the saved theme, or the device's light/dark setting.
-      (function () {
-        var theme;
-        try {
-          theme = localStorage.getItem("theme");
-        } catch (e) {}
-        // Themes that were replaced, as in src/lib/themes.ts.
-        theme = { lavender: "light", sand: "blossom", nightfall: "dark", aurora: "dark", dusk: "ocean" }[theme] || theme;
-        if (!theme || theme === "system") {
-          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        }
-        document.documentElement.setAttribute("data-theme", theme);
-        document
-          .querySelector('meta[name="theme-color"]')
-          .setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--page").trim());
-      })();
+      // The theme saved by the app. Without one, or with one that no longer exists, it is Nightfall.
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("theme") || "nightfall";
+        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement)
+          .getPropertyValue("--page")
+          .trim();
+      } catch (e) {}
     </script>
   </head>
   <body>

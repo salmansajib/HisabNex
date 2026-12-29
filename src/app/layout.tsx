@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Bangla, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Anek_Bangla, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 
 import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { PwaSetup } from "@/components/pwa/pwa-setup";
-import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { MOVE_REPLACED_THEMES } from "@/lib/themes";
+import { APPLY_SAVED_THEME } from "@/lib/themes";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -13,17 +13,22 @@ const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
 });
 
-// Backs up the sans font for the ৳ sign and Bangla text, which it has no glyphs for.
+// Only the ৳ sign, cut out of Anek Bangla (SIL Open Font License). It is on every page, and
+// without this 1 KB file each one would fetch the whole Bangla font (150 KB) for it.
+const taka = localFont({
+  variable: "--font-taka",
+  src: "./fonts/taka-sign.woff2",
+  weight: "100 800",
+  declarations: [{ prop: "unicode-range", value: "U+09F3" }],
+  adjustFontFallback: false,
+});
+
+// Backs up the sans font for Bangla text, which it has no glyphs for.
 // Not preloaded: the file is large and only fetched once such a character is on screen.
 const bangla = Anek_Bangla({
   variable: "--font-bangla",
   preload: false,
   adjustFontFallback: false,
-});
-
-const mono = Geist_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -32,10 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f3f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#07090b" },
-  ],
+  // No themeColor: APPLY_SAVED_THEME sets it, because it depends on the saved theme.
   viewportFit: "cover",
 };
 
@@ -43,16 +45,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // APPLY_SAVED_THEME adds data-theme before React starts.
       suppressHydrationWarning
-      className={`${sans.variable} ${bangla.variable} ${mono.variable} h-full antialiased`}
+      className={`dark ${sans.variable} ${taka.variable} ${bangla.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <script dangerouslySetInnerHTML={{ __html: MOVE_REPLACED_THEMES }} />
-        <ThemeProvider>
-          {children}
-          <OfflineBanner />
-          <Toaster position="top-center" />
-        </ThemeProvider>
+        <script dangerouslySetInnerHTML={{ __html: APPLY_SAVED_THEME }} />
+        {children}
+        <OfflineBanner />
+        <Toaster position="top-center" />
         <PwaSetup />
       </body>
     </html>

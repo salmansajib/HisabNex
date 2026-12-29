@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-import { MOTION_OK } from "./gsap";
+import { MOTION_OK } from "./motion-ok";
 
 /** Where `el` sits inside `group`. Unlike getBoundingClientRect, a dialog that is still zooming in doesn't change it. */
 function place(el: HTMLElement, group: HTMLElement) {
@@ -29,7 +29,7 @@ export function useGlide<T extends HTMLElement>(selected: unknown) {
 
   useLayoutEffect(() => {
     const marker = group.current?.querySelector<HTMLElement>("[data-marker]");
-    // Not on screen, such as the sidebar on a phone.
+    // Not on screen, such as the dock on a contact's page on a phone.
     if (!group.current || !marker?.offsetParent) {
       last.current = null;
       return;

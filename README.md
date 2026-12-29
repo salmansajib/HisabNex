@@ -13,7 +13,7 @@ HisabNex keeps track of who owes you money, whom you owe, and where your money g
 - **Contact statements:** a full history for each contact with a running balance.
 - **Expenses:** track daily spending by category and payment method (cash, card, mobile wallet, bank, or on credit), with monthly totals and charts.
 - **Dashboard:** summary cards, recent activity, and quick-add buttons.
-- **Color themes:** six to choose from (two light, four dark), each with one accent on neutral cards: soft, except Nightfall's vivid emerald. Built mobile-first (bottom tab bar on phones, sidebar on desktop), with subtle motion that respects `prefers-reduced-motion`.
+- **Color themes:** four dark ones, Nightfall (emerald, the default), Golden Hour (gold), Blue Hour (electric blue) and Starlight (white on true black), and three light ones, First Light (a gold sunrise over cream), Clear Sky (deep blue at the top) and Silver Lining (brushed silver with black and emerald). Built mobile-first (one floating dock for navigation on every screen), with subtle motion that respects `prefers-reduced-motion`.
 - **Installable (PWA):** add it to a phone's home screen from **Settings → Install app**. Long-press the icon to add an entry straight away.
 - **BDT by default:** amounts are shown as ৳ with South Asian digit grouping (৳1,00,000).
 
@@ -156,7 +156,7 @@ src/
 │  ├─ ui/              # shadcn components
 │  ├─ hisab/           # ledger and expense views and managers
 │  ├─ quick-add/       # quick-add sheet (dialog on desktop, drawer on mobile)
-│  ├─ shell/           # sidebar, tab bar, theme picker
+│  ├─ shell/           # dock, account slot, theme picker
 │  └─ motion/          # Sliding selection, count-up, GSAP setup
 ├─ lib/
 │  ├─ data/            # data layer (dummy data now, Supabase later)

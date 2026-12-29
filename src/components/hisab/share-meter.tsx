@@ -18,7 +18,10 @@ export function ShareMeter({ share, rest = false, tone }: { share: number; rest?
           )}
           style={{ width: end }}
         />
-        <span className="absolute top-0 size-2 -translate-x-1/2 rounded-full bg-foreground" style={{ left: end }} />
+        <span
+          className={cn("absolute top-0 size-2 -translate-x-1/2 rounded-full dark:bg-foreground", rest || tone ? "bg-foreground" : "bg-(--lit)")}
+          style={{ left: end }}
+        />
       </span>
     </span>
   );

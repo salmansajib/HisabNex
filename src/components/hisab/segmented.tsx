@@ -48,7 +48,7 @@ export function Segmented<T extends string>({
             )}
           >
             {selected && (
-              <span data-marker aria-hidden className="absolute inset-0 origin-top-left rounded-full bg-card dark:bg-line-strong/50" />
+              <span data-marker aria-hidden className="absolute inset-0 origin-top-left rounded-full bg-card shadow-sm dark:bg-line-strong/50 dark:shadow-none" />
             )}
             {Icon && <Icon className="z-10 size-4" aria-hidden />}
             <span className="z-10">{text}</span>

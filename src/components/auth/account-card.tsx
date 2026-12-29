@@ -17,7 +17,7 @@ const initials = (s: string) =>
 
 /**
  * Who is signed in, plus Sign out. Reads the session, so render it inside <Suspense>.
- * `compact` is the sidebar version, a button that opens the account menu;
+ * `compact` is the one in page headers, a button that opens the account menu;
  * the full one sits in Settings and can also change the password.
  */
 export async function AccountCard({ compact = false }: { compact?: boolean }) {
@@ -66,5 +66,5 @@ export async function AccountCard({ compact = false }: { compact?: boolean }) {
 }
 
 export function AccountCardSkeleton({ compact = false }: { compact?: boolean }) {
-  return <div className={cn("animate-pulse rounded-full bg-sunken", compact ? "size-11 lg:h-13 lg:w-full lg:rounded-lg" : "h-10")} />;
+  return <div className={cn("animate-pulse rounded-full bg-sunken", compact ? "size-11" : "h-10")} />;
 }

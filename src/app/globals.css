@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* The themes with a dark page. Keep in step with `tone` in src/lib/themes.ts. */
-@custom-variant dark (&:is(:is([data-theme="dark"], [data-theme="ocean"], [data-theme="plum"], [data-theme="ember"]) *));
+/* <html> has the class "dark" while a dark theme is on (see src/lib/themes.ts). */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -18,9 +18,8 @@
   --color-primary-soft: var(--primary-soft);
   --color-on-gradient: var(--on-gradient);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans), var(--font-bangla), sans-serif;
-  --font-mono: var(--font-mono);
-  --font-heading: var(--font-sans), var(--font-bangla), sans-serif;
+  --font-sans: var(--font-sans), var(--font-taka), var(--font-bangla), sans-serif;
+  --font-heading: var(--font-sans), var(--font-taka), var(--font-bangla), sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -62,87 +61,54 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Color themes, chosen with data-theme on <html> (see src/lib/themes.ts). "light" is Mist
-   and "dark" is Nightfall: those ids match the device setting.
+/* The color themes, chosen with data-theme on <html> (see src/lib/themes.ts).
+   Nightfall is the default and sets every token; the others replace what makes them different.
+   A theme is more than its accent: it has its own page, its own cards and its own light, or it
+   looks like a faded copy of Nightfall.
 
-   A theme is two layers. The base, shared by every light or every dark theme, is a neutral
-   page with neutral cards. The accent, one block per theme, is a single color for everything
-   that should stand out, plus the light it casts on the page: soft in every theme except
-   Nightfall and Noon, which are vivid. Keep the bases free of color: a tinted card makes its
-   accent look dull. Noon is the one theme with a colored page, so its block also replaces
-   some of the light base.
+   Dark themes glow: a vivid accent on near-neutral cards, over soft light that stays put.
+   Light themes can't glow, so each has one strong area instead, and its accent is a fill, never
+   text darkened until it is dull. --primary, which is also text, is then ink.
 
-   The accent must never look like --get ("owes you") or --give ("you owe"), so each theme
-   also sets those. Text needs 4.5:1, even over the page light.
+   The accent must never look like --get ("owes you") or --give ("you owe"). Text needs 4.5:1,
+   even over the page light.
 
-   A theme also works on any element inside the page, which is how the theme picker shows
-   its previews. So both bases set the same tokens, and so do all accents. Tokens made from
-   an accent (--ring, --page-glow …) belong in the bases, where they follow it. */
+   Parts of a light theme can be dark. An element with data-ink="dock" takes all the
+   colors of a dark theme where a theme's selector below lists it. */
 
-/* ── Light base: soft grey page, near-white cards that cast a faint shadow ── */
-:root,
-[data-theme="light"],
-[data-theme="blossom"],
-[data-theme="noon"] {
-  color-scheme: light;
-  --radius: 0.8125rem; /* rounded-lg 13px, rounded-xl 18px */
-  --background: #f1f3f5;
-  --foreground: #14181c;
-  --card: #fcfcfd;
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --surface-sunken: #e6e9ed;
-  --secondary: var(--surface-sunken);
-  --secondary-foreground: var(--foreground);
-  --muted: var(--surface-sunken);
-  --muted-foreground: #545e68;
-  --accent: var(--surface-sunken);
-  --accent-foreground: var(--foreground);
-  --destructive: var(--give);
-  --border: #dde1e6;
-  --line-strong: #858f99;
-  --input: var(--line-strong);
-  --ring: var(--primary);
-  --chart-1: #e07b4f;
-  --chart-2: #d9a032;
-  --chart-3: #3f86d9;
-  --chart-4: #8a6fd6;
-  --chart-5: #2f9c94;
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--surface-sunken);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--primary);
-
-  --logo-ink: var(--foreground);
-  --logo-accent: var(--primary);
-  --mark: color-mix(in srgb, var(--primary) 62%, var(--grad-via)); /* chart lines, bars and dials */
-  --get-mark: #5db48d; /* the two sides of the balance bar */
-  --give-mark: #e58c9f;
-  --tint: var(--primary);
-  --tint-amount: 6%;
-  --scrim: rgb(20 24 28 / 0.4);
-
-  --page-glow:
-    radial-gradient(70% 36% at 100% 0%, rgb(var(--light) / 0.17), transparent 72%),
-    radial-gradient(60% 34% at 50% 104%, rgb(var(--light) / 0.1), transparent 75%);
-  --glass-fill: rgb(252 252 253 / 0.92);
-  --glass-line: rgb(20 24 28 / 0.08);
-  --card-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.6), transparent 60%);
-  --card-edge: 0 1px 2px rgb(20 24 28 / 0.04), 0 10px 28px -16px rgb(20 24 28 / 0.18);
-  --chart-glow: drop-shadow(0 4px 7px rgb(var(--light) / 0.32));
+/* ── The dock at the bottom of the screen: its distance from the edge, and the height it covers ── */
+:root {
+  --dock-gap: max(1rem, env(safe-area-inset-bottom));
+  --dock-clear: calc(4rem + var(--dock-gap));
+  /* What gets keyboard focus scrolls clear of it. */
+  scroll-padding-bottom: calc(var(--dock-clear) + 1rem);
 }
 
-/* ── Dark base: near-black page, charcoal cards ── */
-[data-theme="dark"],
-[data-theme="ocean"],
-[data-theme="plum"],
-[data-theme="ember"] {
+/* ── Nightfall: near-black, charcoal and vivid emerald, lit from the top right ──
+   "Owes you" leans lime here, to stay apart from the accent.
+   [data-theme] is here too, so the theme picker can show a theme inside a page that has another
+   one: tokens made from other tokens (--ring, --mark …) are then worked out again. */
+:root,
+[data-theme],
+[data-theme="first-light"] [data-ink="dock"],
+[data-theme="silver-lining"] [data-ink="dock"] {
   color-scheme: dark;
+  --radius: 0.8125rem; /* rounded-lg 13px, rounded-xl 18px */
+
+  --primary: #2ee59a;
+  --primary-foreground: #04120c;
+  --primary-soft: #123a2c;
+  --grad-from: #1fdc97;
+  --grad-via: #36ec92;
+  --grad-to: #62fb8c;
+  --on-gradient: #04120c;
+  /* The light behind the page, as "r g b". */
+  --light: 18 122 86;
+  --get: #b9e04e;
+  --get-foreground: #10140a;
+  --give: #ff9299;
+  --give-foreground: #1a0507;
+
   --background: #07090b;
   --foreground: #f3f6f7;
   --card: #14181c;
@@ -177,13 +143,16 @@
 
   --logo-ink: var(--foreground);
   --logo-accent: var(--primary);
-  --mark: var(--primary);
+  --mark: var(--primary); /* chart lines */
+  --lit: var(--mark); /* the brightest part of a chart: the fill, the lit day, the dial */
+  --dial-face: transparent; /* behind the whole balance dial */
   --get-mark: var(--get);
   --give-mark: var(--give);
   --tint: var(--primary);
   --tint-amount: 10%;
   --scrim: rgb(2 3 4 / 0.72);
 
+  --glow-position: fixed; /* stays put while cards scroll over it */
   --page-glow:
     radial-gradient(70% 36% at 100% 0%, rgb(var(--light) / 0.32), transparent 72%),
     radial-gradient(44% 40% at 108% 55%, rgb(var(--light) / 0.17), transparent 72%),
@@ -192,138 +161,251 @@
   --glass-fill: rgb(20 24 29 / 0.8);
   --glass-line: rgb(220 228 230 / 0.1);
   --card-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.015) 45%, transparent 75%);
+  --net-tint: 0%;
+  --dock-fill: rgb(29 35 40 / 0.68); /* a step above the cards that pass under it */
+  --dock-rim: rgb(235 242 245 / 0.16);
+  --dock-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 12px 32px -8px rgb(0 0 0 / 0.7);
   --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --glow-strength: 65%; /* the light under filled accent shapes */
   --chart-glow: drop-shadow(0 0 8px color-mix(in srgb, var(--primary) 50%, transparent));
 }
 
-/* ── Accents ──
-   --light is the color of the light behind the page, as "r g b". */
+/* ── Golden Hour: warm black, espresso and gold, lit from below like a low sun ──
+   The gold stays yellow: orange would come too close to "you owe", which leans pink here. */
+[data-theme="golden-hour"],
+[data-theme="first-light"] [data-ink="dock"] {
+  --primary: #ffc53d;
+  --primary-foreground: #1f1300;
+  --primary-soft: #443214;
+  --grad-from: #ffab1f;
+  --grad-via: #ffc53d;
+  --grad-to: #ffe07a;
+  --on-gradient: #1f1300;
+  --light: 190 108 14;
+  --get: #5fe0a0;
+  --get-foreground: #04140c;
+  --give: #ff8f9f;
+  --give-foreground: #1f0509;
 
-:root,
-[data-theme="light"] {
-  /* Mist: soft blue. The light themes fill buttons with a pastel and a dark label; --primary is
-     the same color, deep enough to read as text; charts use --mark, in between. */
-  --primary: #2b69a8;
-  --primary-foreground: #fcfcfd;
-  --primary-soft: #dfeaf6;
-  --grad-from: #9fc5ee;
-  --grad-via: #aed0f3;
-  --grad-to: #c3def8;
-  --on-gradient: #0f2740;
-  --light: 120 176 232;
-  --get: #2c6b50;
-  --get-foreground: #fcfcfd;
-  --give: #a63a54;
-  --give-foreground: #fcfcfd;
+  --background: #0b0806;
+  --foreground: #f8f4ef;
+  --card: #1a1613;
+  --surface-sunken: #2a241f;
+  --muted-foreground: #b8aca0;
+  --border: #352d27;
+  --line-strong: #857a6f;
+  --scrim: rgb(5 3 2 / 0.72);
+
+  --page-glow:
+    radial-gradient(110% 42% at 50% 104%, rgb(var(--light) / 0.42), transparent 74%),
+    radial-gradient(60% 28% at 100% 0%, rgb(var(--light) / 0.2), transparent 72%);
+  --glass-fill: rgb(26 22 19 / 0.8);
+  --glass-line: rgb(240 226 210 / 0.1);
+  --dock-fill: rgb(44 36 29 / 0.7);
+  --dock-rim: rgb(250 238 222 / 0.17);
 }
 
-[data-theme="blossom"] {
-  /* Dawn: soft lilac */
-  --primary: #8f4c9b;
-  --primary-foreground: #fcfcfd;
-  --primary-soft: #f1e4f3;
-  --grad-from: #dcb3e4;
-  --grad-via: #e5bde6;
-  --grad-to: #f1cbe6;
-  --on-gradient: #33163a;
-  --light: 216 150 220;
-  --get: #2c6b50;
-  --get-foreground: #fcfcfd;
-  --give: #a63a54;
-  --give-foreground: #fcfcfd;
+/* ── Blue Hour: ink navy and electric blue, lit from above across the whole width ── */
+[data-theme="blue-hour"] {
+  --primary: #6b9dff;
+  --primary-foreground: #030b1f;
+  --primary-soft: #1b2f5c;
+  --grad-from: #4f86ff;
+  --grad-via: #6b9dff;
+  --grad-to: #8fc0ff;
+  --on-gradient: #030b1f;
+  --light: 30 72 190;
+  --get: #7be3a0;
+  --get-foreground: #04140c;
+
+  --background: #05070f;
+  --foreground: #f2f5fb;
+  --card: #121622;
+  --surface-sunken: #1f2536;
+  --muted-foreground: #a3adc2;
+  --border: #283046;
+  --line-strong: #6f7a94;
+  --scrim: rgb(2 3 8 / 0.72);
+
+  --page-glow:
+    radial-gradient(120% 44% at 50% -6%, rgb(var(--light) / 0.5), transparent 76%),
+    radial-gradient(60% 28% at 0% 104%, rgb(var(--light) / 0.2), transparent 72%);
+  --glass-fill: rgb(18 22 34 / 0.8);
+  --glass-line: rgb(214 224 248 / 0.1);
+  --dock-fill: rgb(28 35 54 / 0.7);
+  --dock-rim: rgb(226 234 252 / 0.17);
 }
 
-[data-theme="noon"] {
-  /* Noon: Nightfall's emerald by day. Light pours down from the top of the page, over pale
-     mint. "Owes you" leans olive here, to stay apart from the accent. */
-  --background: #e6f6ee;
-  --foreground: #07120d;
-  --card: #fbfefc;
-  --surface-sunken: #c0dfcf;
-  --muted-foreground: #44584f;
-  --border: #cfe3d9;
-  --line-strong: #6c8579;
-  --primary: #046b4b;
-  --primary-foreground: #fbfefc;
-  --primary-soft: #cdf3e0;
-  --grad-from: #1fdc97;
-  --grad-via: #36ec92;
-  --grad-to: #62fb8c;
-  --on-gradient: #04120c;
-  --light: 46 229 154;
-  --get: #4a6205;
-  --get-foreground: #fbfefc;
-  --get-mark: #7fa31c;
-  --give: #b02346;
-  --give-foreground: #fbfefc;
-  --page-glow: linear-gradient(180deg, #8df0c0 0%, #bff0d8 34%, #e6f6ee 80%);
-  --glass-fill: rgb(251 254 252 / 0.92);
-  --glass-line: rgb(7 18 13 / 0.08);
-  --card-edge: 0 1px 2px rgb(7 18 13 / 0.04), 0 12px 28px -16px rgb(4 70 48 / 0.28);
+/* ── Starlight: true black and white, almost no light ──
+   There is no accent color, so the green and red of who owes whom stand out most. Category
+   colors are pulled toward grey for the same reason, and white shapes cast less light, because
+   white glows harder than any color. */
+[data-theme="starlight"] {
+  --primary: #f4f4f6;
+  --primary-foreground: #0a0a0b;
+  --primary-soft: #2c2c2f;
+  --grad-from: #d9d9de;
+  --grad-via: #f4f4f6;
+  --grad-to: #ffffff;
+  --on-gradient: #0a0a0b;
+  --light: 120 122 134;
+  --get: #6fe3a1;
+  --get-foreground: #04140c;
+  --give: #ff8f96;
+
+  --background: #000000;
+  --foreground: #f4f4f6;
+  --card: #111112;
+  --surface-sunken: #202022;
+  --muted-foreground: #a6a6ab;
+  --border: #2a2a2d;
+  --line-strong: #78787f;
+  --tint: #8e8e95;
+  --tint-amount: 45%;
+  --scrim: rgb(0 0 0 / 0.76);
+
+  --page-glow: radial-gradient(60% 26% at 50% -4%, rgb(var(--light) / 0.26), transparent 76%);
+  --glass-fill: rgb(17 17 18 / 0.86);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --dock-fill: rgb(34 34 37 / 0.7);
+  --dock-rim: rgb(255 255 255 / 0.17);
+  --glow-strength: 24%;
+  --chart-glow: drop-shadow(0 0 7px rgb(255 255 255 / 0.22));
 }
 
-[data-theme="dark"] {
-  /* Nightfall: emerald. "Owes you" leans lime here, to stay apart from the accent. */
-  --primary: #2ee59a;
-  --primary-foreground: #04120c;
-  --primary-soft: #123a2c;
-  --grad-from: #1fdc97;
-  --grad-via: #36ec92;
-  --grad-to: #62fb8c;
-  --on-gradient: #04120c;
-  --light: 18 122 86;
-  --get: #b9e04e;
-  --get-foreground: #10140a;
-  --give: #ff9299;
-  --give-foreground: #1a0507;
+/* ── What the light themes share: opaque cards that cast a shadow. --shade colors it, as "r g b". ── */
+[data-theme="clear-sky"],
+[data-theme="first-light"],
+[data-theme="silver-lining"] {
+  color-scheme: light;
+  --card: #ffffff;
+  --chart-1: #e07b4f;
+  --chart-2: #d9a032;
+  --chart-3: #3f86d9;
+  --chart-4: #8a6fd6;
+  --chart-5: #2f9c94;
+  --get-foreground: #ffffff;
+  --give: #b5213f;
+  --give-foreground: #ffffff;
+  --give-mark: #d63a57;
+  --tint-amount: 6%;
+  --scrim: rgb(var(--shade) / 0.5);
+
+  /* A strong color at the top scrolls away with the header. If it stayed, headings further
+     down the page would pass over it and couldn't be read. */
+  --glow-position: absolute;
+  --glass-fill: var(--card);
+  --glass-line: rgb(var(--shade) / 0.09);
+  --card-sheen: linear-gradient(transparent, transparent);
+  --net-tint: 16%;
+  --card-edge: 0 1px 2px rgb(var(--shade) / 0.06), 0 14px 28px -16px rgb(var(--shade) / 0.34);
+  --dial-face: var(--card);
+  --dock-fill: color-mix(in srgb, var(--card) 82%, transparent);
+  --dock-rim: rgb(var(--shade) / 0.12);
+  --dock-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 12px 32px -10px rgb(var(--shade) / 0.5);
+  --chart-glow: drop-shadow(0 4px 6px color-mix(in srgb, var(--lit) 30%, transparent));
 }
 
-[data-theme="ocean"] {
-  /* Midnight: soft blue */
-  --primary: #8fbcf7;
-  --primary-foreground: #0a1c33;
-  --primary-soft: #1f3048;
-  --grad-from: #7fb0f3;
-  --grad-via: #95c1f8;
-  --grad-to: #b4d7fc;
-  --on-gradient: #0a1c33;
-  --light: 62 104 168;
-  --get: #7fd6ab;
-  --get-foreground: #04140d;
-  --give: #f7a3aa;
-  --give-foreground: #1f0510;
+/* ── Clear Sky: deep blue behind the header, fading to pale blue behind white cards ──
+   What sits on the blue is white: see `on-sky` below. */
+[data-theme="clear-sky"] {
+  --primary: #124fe0;
+  --primary-foreground: #ffffff;
+  --primary-soft: #d6e3ff;
+  --grad-from: #0f4fe0;
+  --grad-via: #1f5fec;
+  --grad-to: #2f6df3;
+  --on-gradient: #ffffff;
+  --get: #09693f;
+  --get-mark: #16935c;
+
+  --background: #e9f0fd;
+  --foreground: #0a1530;
+  --surface-sunken: #dde7fb;
+  --muted-foreground: #4a5775;
+  --border: #d3dff5;
+  --line-strong: #7685a6;
+  --shade: 10 45 135;
+
+  --sky: 5.25rem; /* how far down the blue is deep enough for white text */
+  --page-glow: linear-gradient(
+    180deg,
+    #0f4fe0 0,
+    #1a59e6 var(--sky),
+    #6d9ff8 calc(var(--sky) + 6rem),
+    #c6d9fc calc(var(--sky) + 11rem),
+    #e9f0fd calc(var(--sky) + 16rem)
+  );
+}
+@media (min-width: 64rem) {
+  [data-theme="clear-sky"] {
+    --sky: 10.25rem; /* past the first line of the list on Expenses */
+  }
 }
 
-[data-theme="plum"] {
-  /* Eclipse: soft lavender */
-  --primary: #c4adf7;
-  --primary-foreground: #1d1136;
-  --primary-soft: #322a47;
-  --grad-from: #b79cf3;
-  --grad-via: #c6aff8;
-  --grad-to: #dfc3fa;
-  --on-gradient: #1d1136;
-  --light: 104 82 162;
-  --get: #8ad8ae;
-  --get-foreground: #04140d;
-  --give: #f7a3aa;
-  --give-foreground: #1f0510;
+/* ── First Light: a gold sun behind the header, over warm ivory, with ink for text and the dock ──
+   Gold is only ever a fill. As text or a thin line on white it would have to go brown. */
+[data-theme="first-light"] {
+  --primary: #1c1405;
+  --primary-foreground: #ffc53d;
+  --primary-soft: #ffe6a6;
+  --grad-from: #ffb01f;
+  --grad-via: #ffc53d;
+  --grad-to: #ffd766;
+  --on-gradient: #1c1405;
+  --lit: #ffb81f;
+  --get: #0a7046;
+  --get-mark: #16935c;
+
+  --background: #fbf6ea;
+  --foreground: #1c1405;
+  --surface-sunken: #f0e7d3;
+  --muted-foreground: #584e3c;
+  --border: #e8dcc2;
+  --line-strong: #8f8268;
+  --shade: 96 62 4;
+  --scrim: rgb(28 20 5 / 0.62); /* lighter, it turns the gold to mustard */
+  --tint: #8a6a24;
+  --logo-accent: #ffffff;
+
+  --sky: 11.5rem; /* the lowest point of the sun */
+  --page-glow: radial-gradient(118% var(--sky) at 50% 0, #ffb81f 0, #ffcb48 70%, #ffd766 99%, transparent 99.5%);
+}
+@media (min-width: 64rem) {
+  [data-theme="first-light"] {
+    --sky: 14rem; /* its edge passes behind the rows on Expenses, not between them */
+  }
+}
+[data-theme="first-light"] [data-ink="dock"] {
+  --dock-fill: rgb(28 20 5 / 0.92);
 }
 
-[data-theme="ember"] {
-  /* Sunset: soft peach. "You owe" leans pink here, to stay apart from the accent. */
-  --primary: #f8b88b;
-  --primary-foreground: #2e1605;
-  --primary-soft: #432f22;
-  --grad-from: #f5a878;
-  --grad-via: #f9ba8d;
-  --grad-to: #fcd3a6;
-  --on-gradient: #2e1605;
-  --light: 158 94 54;
-  --get: #94d8a0;
-  --get-foreground: #04140d;
-  --give: #f79ab8;
-  --give-foreground: #1f0510;
+/* ── Silver Lining: brushed silver, with the dock in Nightfall's colors ──
+   The metal needs its darker shades: an even light grey would only look unfinished. */
+[data-theme="silver-lining"] {
+  --primary: #0e1215;
+  --primary-foreground: #2ee59a;
+  --primary-soft: #c4ecd9;
+  --mark: #0a8f60;
+  --get: #4f6b06;
+  --get-mark: #7c9f14;
+
+  --background: #dde2e7;
+  --foreground: #0b0f12;
+  --card: #fbfcfd;
+  --surface-sunken: #e3e8ec;
+  --muted-foreground: #424c56;
+  --border: #d3d9df;
+  --line-strong: #7c8791;
+  --shade: 20 28 36;
+  --logo-accent: #0a8f60;
+  --net-tint: 9%; /* emerald shows more than gold or blue */
+
+  --glow-position: fixed; /* text is readable over all of it */
+  --page-glow: linear-gradient(165deg, #c3cad1 0%, #eef1f3 32%, #cdd3d9 62%, #e2e6ea 100%);
+}
+[data-theme="silver-lining"] [data-ink="dock"] {
+  --dock-fill: rgb(14 18 21 / 0.92);
 }
 
 /* For people who ask their device for less transparency */
@@ -336,17 +418,27 @@
 }
 
 /* ── Surfaces ──────────────────────────────────────────────
-   Solid fill, 1px border, no blur. Filled accent shapes cast light (`glow-brand`), and
-   light themes put a faint shadow under cards (`--card-edge`). Cards let the page's light through. */
+   Solid fill, 1px border, no blur (only the dock has it). Filled accent shapes cast light
+   (`glow-brand`). Cards let the page's light through. */
 
 @utility glass {
   background: var(--glass-fill);
   border: 1px solid var(--glass-line);
 }
 
-/* Large cards and the sidebar. Rows, chips and buttons use plain `glass`, so long lists stay calm. */
+/* Large cards. Rows, chips and buttons use plain `glass`, so long lists stay calm. */
 @utility glass-card {
   background: var(--card-sheen), var(--glass-fill);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--card-edge);
+}
+
+/* The net position card. Light themes have no --card-sheen, so there it gets a trace of the
+   accent in its top left corner. */
+@utility net-card {
+  background:
+    radial-gradient(85% 75% at 0% 0%, color-mix(in oklab, var(--grad-via) var(--net-tint), transparent), transparent 100%),
+    var(--card-sheen), var(--glass-fill);
   border: 1px solid var(--glass-line);
   box-shadow: var(--card-edge);
 }
@@ -372,7 +464,26 @@
 
 /* The light under a filled accent shape: the add button, the first quick action, the active page. */
 @utility glow-brand {
-  box-shadow: 0 8px 24px -8px color-mix(in oklab, var(--grad-via) 65%, transparent);
+  box-shadow: 0 8px 24px -8px color-mix(in oklab, var(--grad-via) var(--glow-strength), transparent);
+}
+
+/* Page headers, and with `lg:` what is level with them on wide screens. In Clear Sky they are on
+   deep blue, so their text is white and their buttons are clear glass. Nothing in other themes. */
+@utility on-sky {
+  [data-theme="clear-sky"] & {
+    color: var(--foreground);
+    --foreground: #ffffff;
+    --muted-foreground: #e3ecff;
+    --background: #0a1530;
+    --primary: #ffffff;
+    --primary-foreground: #124fe0;
+    --primary-soft: rgb(255 255 255 / 0.14);
+    --surface-sunken: rgb(255 255 255 / 0.14);
+    --glass-fill: rgb(255 255 255 / 0.12);
+    --glass-line: rgb(255 255 255 / 0.3);
+    --logo-ink: #ffffff;
+    --logo-accent: #a9c8ff;
+  }
 }
 
 /* Always solid: dialogs and drawers. */
@@ -381,14 +492,21 @@
   border: 1px solid var(--border);
 }
 
-/* A bar docked to the bottom of a phone's screen. The page's own color and a line on top only,
-   so it reads as the screen's edge and never as one more card. Always solid: the page scrolls
-   under it. */
+/* The pill that floats at the bottom of every screen. Smoked glass: enough tint to read
+   the names over anything, and the only place that blurs what is behind it, which is costly on
+   phones. Put it in a `DockFrame`. */
 @utility dock {
-  background: var(--background);
-  border-top: 1px solid var(--glass-line);
-  border-radius: 20px 20px 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--dock-fill);
+  backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid var(--dock-rim);
+  border-radius: 9999px;
+  box-shadow: var(--dock-shadow);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--card);
+    backdrop-filter: none;
+    border-color: var(--border);
+  }
 }
 
 @utility app-backdrop {
@@ -409,15 +527,16 @@
    - Lists stop animating after ten items, and nothing starts later than about half a second.
    - All of it is off for people who ask for reduced motion (see the base layer below).
    These are plain CSS, so they start with the first paint and replay when Next brings a
-   page back. A selection that slides is `useGlide`; the balance dial and tab bar use GSAP. */
+   page back. A selection that slides is `useGlide`; the balance dial uses GSAP. */
 
 @theme {
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* `--rise-from: 1` slides without fading. The main thing on a page uses it, so it can be read from the first frame. */
 @keyframes rise {
   from {
-    opacity: 0;
+    opacity: var(--rise-from, 0);
     transform: translateY(12px);
   }
 }
@@ -478,7 +597,7 @@
   animation: appear 300ms ease-out 450ms backwards;
 }
 
-/* Changing the theme fades from one to the other. */
+/* The fade between two color themes. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 300ms;
@@ -503,14 +622,17 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* The light behind the page. Fixed, so it stays put while cards scroll over it. */
+  /* The light behind the page. */
   body::before {
     content: "";
-    position: fixed;
+    position: var(--glow-position);
     inset: 0;
     z-index: -1;
     background-image: var(--page-glow);
     pointer-events: none;
+  }
+  [data-ink] {
+    color: var(--foreground);
   }
   .tabular {
     font-variant-numeric: tabular-nums;

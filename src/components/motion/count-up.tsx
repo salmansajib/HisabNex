@@ -3,7 +3,8 @@
 import { useRef } from "react";
 
 import { splitMoney } from "@/lib/format";
-import { gsap, MOTION_OK, useGSAP } from "./gsap";
+import { gsap, useGSAP } from "./gsap";
+import { MOTION_OK } from "./motion-ok";
 
 /** A hero amount with dimmed decimals that counts up from 0 on mount. Renders the final value on the server and for reduced motion. */
 export function CountUp({ value, className, duration = 1.1 }: { value: number; className?: string; duration?: number }) {

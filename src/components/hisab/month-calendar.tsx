@@ -12,10 +12,10 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CELL = "tabular flex h-9 items-center justify-center rounded-lg text-[13px] font-semibold";
 
 /**
- * How much of the theme's color a day gets. The square root keeps small days visible
+ * How much of the accent a day gets. The square root keeps small days visible
  * in a month with one very big one.
  */
-const shade = (share: number) => `color-mix(in oklab, var(--mark) ${Math.round(10 + Math.sqrt(share) * 40)}%, transparent)`;
+const shade = (share: number) => `color-mix(in oklab, var(--lit) ${Math.round(10 + Math.sqrt(share) * 40)}%, transparent)`;
 
 /**
  * A month of spending: the more spent on a day, the stronger its color. Pointing at a day

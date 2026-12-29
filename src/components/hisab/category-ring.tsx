@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState, type MouseEvent } from "react";
 
 import { formatMoney, formatShare } from "@/lib/format";
-import { chartShade } from "@/lib/themes";
+import { chartShade } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 
 export type CategorySlice = { id: string; label: string; value: number };
@@ -106,7 +106,7 @@ export function CategoryRing({
               r={R}
               className="transition-[stroke,stroke-width,opacity] duration-200"
               style={{
-                stroke: s === lit ? "var(--mark)" : chartShade(i),
+                stroke: s === lit ? "var(--lit)" : chartShade(i),
                 strokeWidth: s === lit ? width + 4 : width,
                 opacity: lit && s !== lit ? faded : 1,
               }}
@@ -181,7 +181,7 @@ export function CategoryRing({
                 <span
                   aria-hidden
                   className="size-2.5 shrink-0 rounded-full"
-                  style={{ background: s === lit ? "var(--mark)" : chartShade(i) }}
+                  style={{ background: s === lit ? "var(--lit)" : chartShade(i) }}
                 />
                 <span className="flex-1 truncate text-left font-medium">{s.label}</span>
                 <span className="tabular shrink-0 font-bold">{formatMoney(s.value)}</span>

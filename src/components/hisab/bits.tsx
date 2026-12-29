@@ -1,12 +1,13 @@
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { pageHeader } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 import { LogoMark } from "@/components/brand/logo";
-import { AddEntryButton } from "@/components/quick-add/add-entry-button";
+import { AccountSlot } from "@/components/shell/account-slot";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { avatarHue, formatMoney, initials } from "@/lib/format";
-import { themed } from "@/lib/themes";
+import { themed } from "@/lib/colors";
 
 const tinted = (color: string) => ({ background: `color-mix(in oklab, ${themed(color)} 22%, transparent)` });
 
@@ -156,7 +157,7 @@ export function EmptyState({ children }: { children: React.ReactNode }) {
   return <p className="py-10 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
-/** A page title with its controls. From `md` up it ends with the add button; on phones the tab bar has it. */
+/** A page title with its controls. From `md` up it ends with the account menu. */
 export function PageHeader({
   title,
   eyebrow,
@@ -167,7 +168,7 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex min-h-11 items-center justify-between gap-3">
+    <header className={cn(pageHeader, "justify-between")}>
       <div className="flex min-w-0 flex-col">
         {eyebrow && <span className="text-[13px] font-medium text-muted-foreground">{eyebrow}</span>}
         <h1
@@ -177,14 +178,13 @@ export function PageHeader({
             eyebrow ? "text-2xl" : "text-[30px] leading-tight max-[389px]:text-[26px] max-[339px]:text-[20px] md:text-2xl md:leading-8",
           )}
         >
-          {/* Phones only: from `md` up the sidebar carries the logo. */}
-          <LogoMark className="h-[0.93em] w-auto md:hidden" />
+          <LogoMark className="h-[0.93em] w-auto" />
           {title}
         </h1>
       </div>
       <div className="flex items-center gap-2">
         {children}
-        <AddEntryButton className="hidden md:flex" />
+        <AccountSlot />
       </div>
     </header>
   );
