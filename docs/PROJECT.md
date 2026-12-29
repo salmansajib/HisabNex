@@ -58,6 +58,7 @@ A dashboard combines both, so the user can see their whole money picture at a gl
 - Access is private: public sign-up is off in Supabase, and the owner creates each account in the dashboard. See "Managing access" in the README.
 - Users can change their password in Settings, or reset a forgotten one with an emailed link (`/forgot-password`, then `/reset-password`). The Supabase setup is in the README.
 - Protected routes are enforced by `src/proxy.ts` (Next.js 16 renamed `middleware` to `proxy`), so signed-out users are redirected to `/login`.
+- Sessions end by themselves: after 1 hour without use or 24 hours in total, or 7 and 30 days with "Keep me signed in". The database enforces this on every table. See "How long a sign-in lasts" in the README.
 - A profile row is created with each new account (name, default currency).
 
 ### 3.2 Credit Ledger
@@ -94,7 +95,7 @@ A dashboard combines both, so the user can see their whole money picture at a gl
 
 ## 4. Data Model (Supabase / Postgres)
 
-All tables have a `user_id uuid references auth.users` column and **Row Level Security** enabled, with the policy `user_id = auth.uid()` for select, insert, update and delete.
+All tables have a `user_id uuid references auth.users` column and **Row Level Security** enabled, with the policy `user_id = auth.uid()` for select, insert, update and delete. A second, restrictive policy ("live session") refuses sessions that have ended.
 
 ```sql
 -- profiles
@@ -198,7 +199,7 @@ hisabnex/
 │  │  ├─ expenses/
 │  │  └─ motion/             # useGlide (sliding selection), CountUp, GSAP setup
 │  ├─ lib/
-│  │  ├─ supabase/           # server.ts, client.ts, middleware.ts
+│  │  ├─ supabase/           # server.ts, proxy.ts, cookies.ts
 │  │  ├─ validations/        # zod schemas
 │  │  └─ format.ts           # currency/date helpers
 │  ├─ actions/               # Server Actions (ledger, expenses, contacts)

@@ -2,11 +2,13 @@
 
 import type { AuthError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { KEEP_COOKIE } from "@/lib/supabase/cookies";
 import { createClient } from "@/lib/supabase/server";
 import { changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema } from "@/lib/validations/auth";
+import { startSession } from "./session";
 import { safeNext } from "./safe-next";
 import { getCurrentUser, getResetEmail } from "./user";
 
@@ -14,7 +16,7 @@ export type AuthState = {
   /** Shown above the button. */
   error?: string;
   /** Echoed back so the form keeps what was typed (never the password). */
-  values?: { email?: string };
+  values?: { email?: string; keep?: boolean };
 };
 
 const text = (form: FormData, key: string) => {
@@ -43,13 +45,15 @@ function explain(error: AuthError): string {
 }
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
-  const values = { email: text(form, "email") };
+  const values = { email: text(form, "email"), keep: form.get("keep") === "on" };
   const parsed = loginSchema.safeParse({ email: values.email, password: text(form, "password") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values };
 
-  const supabase = await createClient();
+  const { keep } = values;
+  const supabase = await createClient({ keep });
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: explain(error), values };
+  if (!(await startSession(supabase, keep))) return { error: "Couldn’t sign you in. Try again.", values };
 
   revalidatePath("/", "layout");
   redirect(safeNext(text(form, "next")));
@@ -70,12 +74,15 @@ export async function changePassword(_prev: ChangePasswordState, form: FormData)
   if (!user?.email) return { error: "Sign in again to change your password." };
 
   // An open session alone isn't enough: whoever is at the keyboard must know the password.
-  const supabase = await createClient();
+  // Checking it opens a new session, which lasts as long as this one was meant to.
+  const keep = (await cookies()).has(KEEP_COOKIE);
+  const supabase = await createClient({ keep });
   const { currentPassword, newPassword } = parsed.data;
   const { error: wrong } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
   if (wrong) {
     return { error: wrong.code === "invalid_credentials" ? "Your current password isn’t right." : explain(wrong) };
   }
+  if (!(await startSession(supabase, keep))) return { error: "Sign in again to change your password." };
 
   const { error } = await supabase.auth.updateUser({ password: newPassword, current_password: currentPassword });
   if (error) return { error: explain(error) };
@@ -130,9 +137,21 @@ export async function resetPassword(_prev: ResetPasswordState, form: FormData): 
   return { done: true };
 }
 
+/** Signs out this device only. */
 export async function signOut() {
+  await endSession("local");
+}
+
+/** Signs out every device, this one included. */
+export async function signOutEverywhere() {
+  await endSession("global");
+}
+
+async function endSession(scope: "local" | "global") {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope });
+  if (error) console.error(`signOut: ${scope} sign-out failed`, error.code);
+  else (await cookies()).delete(KEEP_COOKIE);
   revalidatePath("/", "layout");
   redirect("/login");
 }

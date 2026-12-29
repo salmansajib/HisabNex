@@ -182,6 +182,12 @@ export type Database = {
         /** The new ledger entry's id. */
         Returns: string;
       };
+      /** Starts the limits of a session that just began. */
+      start_session: { Args: { p_keep: boolean }; Returns: boolean };
+      /** Counts as use. False: the session has ended. */
+      touch_session: { Args: Record<never, never>; Returns: boolean };
+      /** Like touch_session, without counting as use. */
+      session_is_live: { Args: Record<never, never>; Returns: boolean };
     };
     Enums: {
       ledger_type: LedgerType;

@@ -11,6 +11,8 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { SESSION_ENDED } from "@/lib/auth/paths";
+import { touchSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 import type { EntryInput, EntryTarget } from "@/lib/validations/entry";
@@ -109,12 +111,15 @@ const load = cache(async (): Promise<Snapshot & { supabase: Client }> => {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims?.sub) redirect("/login");
 
-  const [contacts, ledgerEntries, expenses, categories] = await Promise.all([
+  const [live, contacts, ledgerEntries, expenses, categories] = await Promise.all([
+    // Past its limits or signed out elsewhere, the queries below come back empty.
+    touchSession(supabase),
     all<Contact>((a, b) => supabase.from("contacts").select("*").order("created_at").order("id").range(a, b)),
     all<LedgerEntry>((a, b) => supabase.from("ledger_entries").select("*").order("created_at").order("id").range(a, b)),
     all<Expense>((a, b) => supabase.from("expenses").select("*").order("created_at").order("id").range(a, b)),
     all<ExpenseCategory>((a, b) => supabase.from("expense_categories").select("*").order("created_at").order("name").order("id").range(a, b)),
   ]);
+  if (!live) redirect(SESSION_ENDED);
   // The default categories share one created_at, so they come back A–Z; keep "Other" last.
   categories.sort((x, y) => Number(isFallback(x)) - Number(isFallback(y)));
   return {
