@@ -1,11 +1,11 @@
 import { LogoMark } from "@/components/brand/logo";
-import { AddEntryButton } from "@/components/quick-add/add-entry-button";
+import { AccountSlot } from "@/components/shell/account-slot";
 import { getFirstName, getGreeting } from "@/lib/greeting";
+import { pageHeader } from "@/lib/ui";
 
 /**
  * The top of Home: the date and a greeting that follows the time of day.
- * On phones the logo mark leads it and the tab bar adds entries; from `md` up the
- * sidebar carries the logo, and the add button sits on the right instead.
+ * The logo mark leads it, and from `md` up the account menu ends it.
  */
 export function Greeting({
   name,
@@ -21,9 +21,9 @@ export function Greeting({
   const greeting = getGreeting(hour);
   const firstName = getFirstName(name);
   return (
-    <header className="flex min-h-11 items-center gap-3 md:justify-between">
-      <LogoMark className="h-9 w-auto md:hidden" />
-      <div className="min-w-0">
+    <header className={pageHeader}>
+      <LogoMark className="h-9 w-auto shrink-0" />
+      <div className="min-w-0 flex-1">
         <p className="text-[13px] leading-[18px] font-medium text-muted-foreground">
           <span className="md:hidden">{shortDate}</span>
           <span className="hidden md:inline">{longDate}</span>
@@ -32,7 +32,7 @@ export function Greeting({
           {firstName ? `${greeting}, ${firstName}` : greeting}
         </h1>
       </div>
-      <AddEntryButton className="hidden md:flex" />
+      <AccountSlot />
     </header>
   );
 }

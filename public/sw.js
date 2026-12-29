@@ -7,7 +7,7 @@
  *
  * After changing offline.html, raise the number in CACHE so phones fetch the new one.
  */
-const CACHE = "hisabnex-offline-v10";
+const CACHE = "hisabnex-offline-v13";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

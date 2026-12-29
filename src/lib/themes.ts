@@ -1,52 +1,35 @@
 /**
  * The color themes people can choose from. The colors themselves are in `globals.css`,
- * under `[data-theme="<id>"]`.
+ * under `[data-theme="<id>"]`; the offline page has its own copy.
  *
- * "light" and "dark" have those ids because next-themes uses them to match the device
- * until someone picks a theme.
+ * The first is the default, also for anyone whose saved theme no longer exists.
  * `page` colors the phone's browser bar, so it is the color at the top of the screen.
- * The names are times of day and skies, never colors. The other ids are older names: they
- * are saved on people's devices, so renaming one would lose their choice.
+ * The names are times of day and skies, never colors. The ids are saved on people's
+ * devices, so renaming one would lose their choice.
  */
 export const THEMES = [
-  { id: "light", name: "Mist", tone: "light", page: "#f1f3f5" },
-  { id: "blossom", name: "Dawn", tone: "light", page: "#f1f3f5" },
-  { id: "noon", name: "Noon", tone: "light", page: "#8df0c0" },
-  { id: "dark", name: "Nightfall", tone: "dark", page: "#07090b" },
-  { id: "ocean", name: "Midnight", tone: "dark", page: "#07090b" },
-  { id: "plum", name: "Eclipse", tone: "dark", page: "#07090b" },
-  { id: "ember", name: "Sunset", tone: "dark", page: "#07090b" },
+  { id: "nightfall", name: "Nightfall", tone: "dark", page: "#07090b" },
+  { id: "golden-hour", name: "Golden Hour", tone: "dark", page: "#0b0806" },
+  { id: "blue-hour", name: "Blue Hour", tone: "dark", page: "#0d1a42" },
+  { id: "starlight", name: "Starlight", tone: "dark", page: "#0d0d0f" },
+  { id: "first-light", name: "First Light", tone: "light", page: "#ffb81f" },
+  { id: "clear-sky", name: "Clear Sky", tone: "light", page: "#0f4fe0" },
+  { id: "silver-lining", name: "Silver Lining", tone: "light", page: "#cbd1d7" },
 ] as const;
 
-export const THEME_IDS: string[] = THEMES.map((t) => t.id);
+export type ThemeId = (typeof THEMES)[number]["id"];
 
-/** The theme with this id; Mist if there is none, as in `globals.css`. */
-export function findTheme(id: string | undefined) {
-  return THEMES.find((t) => t.id === id) ?? THEMES[0];
-}
+/** Where the choice is saved, in localStorage. `offline.html` reads it too. */
+export const THEME_KEY = "theme";
 
-/** Ids that are no longer used, and the theme that took their place. Keep in step with `offline.html`. */
-const REPLACED = { lavender: "light", sand: "blossom", nightfall: "dark", aurora: "dark", dusk: "ocean" };
-
-/** Gives people who saved a replaced theme its successor. Must run before next-themes reads the choice. */
-export const MOVE_REPLACED_THEMES = `try{var t=${JSON.stringify(REPLACED)}[localStorage.getItem("theme")];if(t)localStorage.setItem("theme",t)}catch(e){}`;
-
-/** Whether a theme has a light or a dark page, for libraries that only know those two. */
-export const themeTone = (id: string | undefined) => findTheme(id).tone;
+export const findTheme = (id: string | null | undefined) => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
 /**
- * A category or avatar color, pulled toward the current theme. Use it wherever one is
- * drawn; the saved color itself never changes. No color gives a neutral grey.
+ * Applies the saved theme while the HTML is still being read, so no other theme is ever on
+ * screen. The class "dark", which <html> starts with, is for `dark:` styles. It also adds the
+ * <meta> that colors the browser bar: one from Next's `viewport` belongs to React, which puts
+ * back a second one when a script has changed it.
  */
-export const themed = (color: string | null | undefined) =>
-  `color-mix(in oklab, var(--tint) var(--tint-amount), ${color ?? "#737373"})`;
-
-/** How much of the theme's main color each rank keeps; the rest is the card behind it. */
-const SHADES = [100, 76, 58, 45, 36];
-
-/**
- * A shade of the theme's main color for the biggest (0), second biggest (1) … part of a
- * chart. Smaller parts are fainter, so the ring reads in order and matches every theme.
- */
-export const chartShade = (rank: number) =>
-  `color-mix(in oklab, var(--mark) ${SHADES[Math.min(rank, SHADES.length - 1)]}%, var(--card))`;
+export const APPLY_SAVED_THEME = `(function(){var p=${JSON.stringify(
+  Object.fromEntries(THEMES.map((t) => [t.id, [t.page, t.tone]])),
+)},h=document.documentElement,t,m=document.createElement("meta");try{t=localStorage.getItem("${THEME_KEY}")}catch(e){}if(p[t]){h.dataset.theme=t;h.classList.toggle("dark",p[t][1]=="dark")}m.name="theme-color";m.content=p[t]?p[t][0]:"${THEMES[0].page}";document.head.append(m)})()`;

@@ -3,7 +3,8 @@
 import { useRef } from "react";
 
 import { CountUp } from "@/components/motion/count-up";
-import { gsap, MOTION_OK, useGSAP } from "@/components/motion/gsap";
+import { gsap, useGSAP } from "@/components/motion/gsap";
+import { MOTION_OK } from "@/components/motion/motion-ok";
 import { paidBack, splitMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -90,10 +91,12 @@ export function BalanceDial({ balance, gave, got, label }: { balance: number; ga
       <svg ref={dial} aria-hidden viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 size-full overflow-visible">
         <defs>
           <linearGradient id="dial-arc" gradientUnits="userSpaceOnUse" x1="0" y1={SIZE} x2={SIZE} y2="0">
-            <stop offset="0" style={{ stopColor: "var(--mark)", stopOpacity: 0.35 }} />
-            <stop offset="0.5" style={{ stopColor: "var(--mark)" }} />
+            <stop offset="0" style={{ stopColor: "var(--lit)", stopOpacity: 0.35 }} />
+            <stop offset="0.5" style={{ stopColor: "var(--lit)" }} />
           </linearGradient>
         </defs>
+        {/* Light themes put it on a card, because the top of the page has a strong color. */}
+        <circle cx={MID} cy={MID} r={MID} className="fill-(--dial-face)" />
         <path d={arc(1)} fill="none" className="stroke-sunken" strokeWidth={THICKNESS} strokeLinecap="round" />
         {Array.from({ length: TICKS + 1 }, (_, i) => {
           const a = at(i / TICKS, R - 14);

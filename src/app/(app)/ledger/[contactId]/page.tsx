@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { format, parseISO } from "date-fns";
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ListOrdered } from "lucide-react";
-import { iconButton, rowTile } from "@/lib/ui";
+import { iconButton, pageHeader, rowTile } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 import { BalanceDial } from "@/components/hisab/balance-dial";
 import { ContactAvatar, RowAmount, RowText } from "@/components/hisab/bits";
 import { ContactMenu, ContactQuickActions } from "@/components/hisab/contact-actions";
+import { PageSkeleton } from "@/components/hisab/page-skeleton";
 import { BalanceBand, Passbook } from "@/components/hisab/passbook";
+import { AccountSlot } from "@/components/shell/account-slot";
 import { EditEntryButton } from "@/components/quick-add/edit-entry-button";
 import { EntryActionBar } from "@/components/quick-add/quick-actions";
 import { statementText } from "@/lib/contact-message";
@@ -23,7 +25,7 @@ export const metadata: Metadata = { title: "Statement" };
 
 /**
  * Contacts belong to each user, so none are known at build time. Cache Components
- * still needs one param to prerender the shell (sidebar, tab bar); this
+ * still needs one param to prerender the shell (the dock); this
  * placeholder is it, and it renders as not found.
  */
 const PLACEHOLDER = "__placeholder__";
@@ -33,7 +35,7 @@ export function generateStaticParams() {
 
 export default function ContactPage({ params }: PageProps<"/ledger/[contactId]">) {
   return (
-    <Suspense fallback={<div className="glass-card h-56 animate-pulse rounded-xl" />}>
+    <Suspense fallback={<PageSkeleton contact />}>
       <ContactStatement params={params} />
     </Suspense>
   );
@@ -75,7 +77,7 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
   return (
     // Not the full width of a large screen, so a row's date and balance stay easy to connect.
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <header className="flex min-h-11 items-center gap-3">
+      <header className={pageHeader}>
         <Link href="/ledger" aria-label="Back to ledger" className={cn(iconButton, "glass text-foreground")}>
           <ChevronLeft className="size-5" strokeWidth={2.2} aria-hidden />
         </Link>
@@ -89,6 +91,7 @@ async function ContactStatement({ params }: { params: PageProps<"/ledger/[contac
         <div className="flex gap-2">
           <ContactQuickActions compact contact={managed} statement={statement} className="hidden md:flex" />
           <ContactMenu contact={managed} />
+          <AccountSlot />
         </div>
       </header>
 

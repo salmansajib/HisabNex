@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownLeft, ArrowUpRight, ShoppingBag, Wallet } from "lucide-react";
+import { DockFrame } from "@/components/shell/dock-frame";
 import { button } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -36,15 +37,15 @@ export function QuickActions({ className }: { className?: string }) {
 }
 
 /**
- * "On credit / Gave money / Got money" bar docked to the bottom of a contact statement, on
- * phones, where the tab bar is on other pages. The icons only show once there is room for them beside the labels.
+ * "On credit / Gave money / Got money" dock at the bottom of a contact statement, on
+ * phones, where the pages are on other screens. The icons only show once there is room for them beside the labels.
  */
 export function EntryActionBar({ contactId }: { contactId: string }) {
   const { open } = useQuickAdd();
   const go = (p: QuickAddPreset) => () => open({ ...p, contactId });
   return (
-    <div className="dock fixed inset-x-0 bottom-0 z-40 px-4">
-      <div className="@container grid h-16 grid-cols-3 items-center gap-2">
+    <DockFrame>
+      <div data-ink="dock" className="dock @container grid h-16 w-full max-w-md grid-cols-3 items-center gap-1.5 px-2">
         <button type="button" onClick={go({ kind: "credit" })} className={cn(button.primary, "gap-1 px-1 text-[13px] max-[359px]:text-xs @[400px]:text-sm")}>
           <ShoppingBag className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />On credit
         </button>
@@ -55,7 +56,7 @@ export function EntryActionBar({ contactId }: { contactId: string }) {
           <ArrowDownLeft className="hidden size-3.5 shrink-0 @[330px]:block @[400px]:size-4" strokeWidth={2.5} aria-hidden />Got money
         </button>
       </div>
-    </div>
+    </DockFrame>
   );
 }
 

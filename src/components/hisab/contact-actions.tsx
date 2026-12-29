@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { AddContactForm, ContactSheet, type EditableContact } from "@/components/hisab/add-contact";
 import { DeleteContact, type ManagedContact } from "@/components/hisab/delete-contact";
-import { RailTooltip } from "@/components/shell/rail-tooltip";
+import { IconTooltip } from "@/components/shell/icon-tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { dialable, reminderText } from "@/lib/contact-message";
 import { button, iconButton } from "@/lib/ui";
@@ -132,7 +132,7 @@ export function ContactQuickActions({
   const face = (Icon: LucideIcon, label: string) => (
     <>
       <Icon className={cn("shrink-0", compact ? "size-[18px]" : "size-4")} aria-hidden />
-      {compact ? <RailTooltip below>{label}</RailTooltip> : label}
+      {compact ? <IconTooltip below>{label}</IconTooltip> : label}
     </>
   );
   const named = (label: string) => ({ "aria-label": compact ? label : undefined, className: style });

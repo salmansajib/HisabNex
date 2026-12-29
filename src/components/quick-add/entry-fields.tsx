@@ -100,7 +100,7 @@ export function TilePicker({
     if (chosen && !shown.includes(chosen)) shown = [...shown.slice(0, -1), chosen];
   }
   // The columns on a phone are sized so that one is always cut off, to show there is more.
-  const quiet = "text-muted-foreground hover:bg-sunken hover:text-foreground dark:hover:bg-foreground/5";
+  const quiet = "text-muted-foreground hover:bg-foreground/5 hover:text-foreground";
 
   return (
     <fieldset className="min-w-0">
@@ -123,7 +123,7 @@ export function TilePicker({
               onClick={() => onChange(item.id)}
               aria-pressed={selected}
               title={item.label}
-              className={cn(TILE, selected ? "bg-sunken text-foreground dark:bg-foreground/10" : quiet)}
+              className={cn(TILE, selected ? "bg-foreground/10 text-foreground" : quiet)}
             >
               <span className={cn(VISUAL, selected && "text-primary")}>{item.visual}</span>
               <span className="w-full truncate text-center">{item.label}</span>
@@ -149,7 +149,7 @@ export function TilePicker({
   );
 }
 
-const FIELD = `flex h-11 min-w-0 items-center gap-2.5 rounded-full bg-sunken px-4 text-left text-sm font-semibold transition hover:brightness-95 active:scale-[0.98] dark:hover:brightness-125 ${FOCUS}`;
+const FIELD = `flex h-11 min-w-0 items-center gap-2.5 rounded-full bg-sunken px-4 text-left text-sm font-semibold transition hover:brightness-95 dark:hover:brightness-125 active:scale-[0.98] ${FOCUS}`;
 
 const METHODS: { value: PaymentMethod; icon: LucideIcon }[] = [
   { value: "cash", icon: Banknote },

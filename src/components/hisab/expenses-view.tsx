@@ -145,10 +145,11 @@ export function ExpensesView({
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
-        {/* Everything here also filters the list. Tablets show the calendar beside the other two. */}
+        {/* Everything here also filters the list. Tablets show the calendar beside the other two.
+            It sticks at 5.5rem, where it starts, or higher if its end would be under the dock. */}
         <div
           ref={trackHeight}
-          className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:sticky lg:top-[min(2rem,calc(100dvh_-_var(--h,0px)_-_2rem))] lg:grid-cols-1"
+          className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:sticky lg:top-[min(5.5rem,calc(100dvh_-_var(--h,0px)_-_var(--dock-clear)_-_1rem))] lg:grid-cols-1"
         >
           <section className="glass-card rounded-xl p-4">
             <CategoryRing
@@ -178,7 +179,7 @@ export function ExpensesView({
 
         <div className="@container flex min-w-0 flex-col gap-4">
           {filtered && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 lg:on-sky">
               {day && <FilterChip onClear={() => pickDay(null)}>{formatDayLabel(day, today)}</FilterChip>}
               {activeCategory && <FilterChip onClear={() => setCategoryId(null)}>{activeCategory.name}</FilterChip>}
               {method && <FilterChip onClear={() => setMethod(null)}>{paymentMethodLabel[method]}</FilterChip>}
@@ -201,9 +202,9 @@ export function ExpensesView({
                 )}
               </Card>
             )}
-            {days.map((d) => (
+            {days.map((d, i) => (
               <div key={d.date} className="flex flex-col gap-2">
-                <div className="flex justify-between px-1 text-[13px] font-semibold text-muted-foreground">
+                <div className={cn("flex justify-between px-1 text-[13px] font-semibold text-muted-foreground", i === 0 && "lg:on-sky")}>
                   <span>{formatDayLabel(d.date, today)}</span>
                   <span className="tabular">{formatMoney(d.total)}</span>
                 </div>

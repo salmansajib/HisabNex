@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 /**
  * The HisabNex mark, "Settled": one coin split between two people.
  * Both halves are the same shape, a quarter of the coin apart. Colors come from
- * --logo-ink and --logo-accent, so it follows the color theme.
+ * --logo-ink and --logo-accent, which globals.css sets.
  * Decorative by default: the name or the link around it carries the label.
  */
 export function LogoMark({ className }: { className?: string }) {
