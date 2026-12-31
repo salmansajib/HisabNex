@@ -8,6 +8,7 @@ import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
 import { QuickAddSheetLoader } from "@/components/quick-add/quick-add-sheet-loader";
 import { AccountProvider } from "@/components/shell/account-slot";
 import { Dock } from "@/components/shell/dock";
+import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
 import { KEEP_COOKIE } from "@/lib/supabase/cookies";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCategories, getContactsWithBalances, getToday } from "@/lib/data";
@@ -38,6 +39,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </AccountProvider>
       <Dock />
       <QuickAddSheetLoader />
+      <RefreshOnReturn />
       <Suspense>
         <OpenQuickAddFromUrl />
       </Suspense>
