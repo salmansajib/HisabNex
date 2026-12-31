@@ -273,10 +273,100 @@
   --chart-glow: drop-shadow(0 0 7px rgb(255 255 255 / 0.22));
 }
 
-/* ── What the light themes share: opaque cards that cast a shadow. --shade colors it, as "r g b". ── */
+/* ── Twilight: smoked glass and lilac under one soft light, in three backgrounds ──
+   Each background is one quiet color, so nothing competes with the amounts. The cards are a clear
+   dark tint with a fine rim, and the page's light shows through them. --rim colors the rim and
+   the sheen, as "r g b". */
+[data-theme="moonlight"],
+[data-theme="velvet"],
+[data-theme="graphite"] {
+  --primary: #c6a4ff;
+  --primary-foreground: #170a2e;
+  --primary-soft: rgb(198 164 255 / 0.18);
+  --grad-from: #a97bfa;
+  --grad-via: #c09bff;
+  --grad-to: #dcc2ff;
+  --on-gradient: #170a2e;
+  --get: #7fe3ae;
+  --get-foreground: #04140c;
+  --give: #ffa3b3;
+  --give-foreground: #1f0509;
+
+  --foreground: #f6f5fa;
+  --surface-sunken: rgb(var(--rim) / 0.09);
+
+  --glass-line: rgb(var(--rim) / 0.18);
+  --card-sheen: linear-gradient(
+    155deg,
+    rgb(var(--rim) / 0.12),
+    rgb(var(--rim) / 0.05) 46%,
+    rgb(var(--rim) / 0.03) 72%,
+    rgb(var(--rim) / 0.06) 100%
+  );
+  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 34px -22px rgb(0 0 0 / 0.8);
+  --dock-rim: rgb(var(--rim) / 0.2);
+  --glow-strength: 40%;
+}
+
+/* Moonlight: deep blue-black, lit from the top left */
+[data-theme="moonlight"] {
+  --background: #0a0d15;
+  --card: #171b27;
+  --muted-foreground: #bfc7d9;
+  --border: #2b3245;
+  --line-strong: #838da6;
+  --scrim: rgb(3 5 10 / 0.74);
+  --rim: 214 224 250;
+
+  --page-glow:
+    radial-gradient(125% 92% at 14% -12%, #3f4a67 0%, #2b3550 40%, #1a2135 72%, transparent 100%),
+    radial-gradient(95% 56% at 100% 110%, rgb(54 63 92 / 0.75), transparent 100%);
+  --glass-fill: rgb(20 25 38 / 0.5);
+  --dock-fill: rgb(34 41 60 / 0.62);
+}
+
+/* Velvet: very dark plum, lit from the top center */
+[data-theme="velvet"] {
+  --background: #0f0a15;
+  --card: #1c1426;
+  --muted-foreground: #cabfd6;
+  --border: #352a42;
+  --line-strong: #93849f;
+  --scrim: rgb(6 3 10 / 0.74);
+  --rim: 230 214 248;
+
+  --page-glow:
+    radial-gradient(130% 88% at 50% -16%, #4a3462 0%, #34244a 40%, #21172f 72%, transparent 100%),
+    radial-gradient(95% 56% at 50% 116%, rgb(66 46 88 / 0.75), transparent 100%);
+  --glass-fill: rgb(28 19 39 / 0.5);
+  --dock-fill: rgb(46 34 61 / 0.62);
+}
+
+/* Graphite: charcoal without a color, lit from the top right */
+[data-theme="graphite"] {
+  --background: #0c0c0e;
+  --card: #1a1a1d;
+  --muted-foreground: #c3c1c7;
+  --border: #303034;
+  --line-strong: #8a888f;
+  --scrim: rgb(4 4 5 / 0.74);
+  --rim: 244 241 246;
+
+  --page-glow:
+    radial-gradient(125% 92% at 82% -14%, #4a484d 0%, #323135 40%, #201f22 72%, transparent 100%),
+    radial-gradient(95% 56% at 0% 112%, rgb(62 60 66 / 0.75), transparent 100%);
+  --glass-fill: rgb(25 25 28 / 0.5);
+  --dock-fill: rgb(42 42 46 / 0.62);
+}
+
+/* ── What the light themes share: opaque cards that cast a shadow. --shade colors it, as "r g b".
+   Afterglow replaces the opaque cards with glass. ── */
 [data-theme="clear-sky"],
 [data-theme="first-light"],
-[data-theme="silver-lining"] {
+[data-theme="silver-lining"],
+[data-theme="afterglow"],
+[data-theme="porcelain"],
+[data-theme="nectar"] {
   color-scheme: light;
   --card: #ffffff;
   --chart-1: #e07b4f;
@@ -408,6 +498,103 @@
   --dock-fill: rgb(14 18 21 / 0.92);
 }
 
+/* ── Afterglow: frosted white glass over soft light, with ink buttons, in three backgrounds ──
+   The light Twilight. The page's light shows through the cards. It is a smooth gradient that stays
+   put, so a clear white looks the same as a real blur and costs nothing while scrolling.
+   Lilac is only a fill, with dark labels. Lines and small icons use a deeper violet. */
+[data-theme="afterglow"],
+[data-theme="porcelain"],
+[data-theme="nectar"] {
+  --primary: #1f2636;
+  --primary-foreground: #ffffff;
+  --primary-soft: #f3eaff;
+  --grad-from: #b48cf2;
+  --grad-via: #bf9bf5;
+  --grad-to: #d2b6fa;
+  --on-gradient: #1d1433;
+  --mark: #8450d8;
+  --lit: #9259e6;
+  --get: #0a6b47;
+  --get-mark: #16935c;
+  --tint: #8450d8;
+  --logo-accent: #6a31c6;
+
+  --foreground: #1b2030;
+
+  --glow-position: fixed; /* text is readable over all of it */
+  --glass-fill: rgb(255 255 255 / 0.5);
+  --glass-line: rgb(255 255 255 / 0.8);
+  --card-sheen: linear-gradient(
+    155deg,
+    rgb(255 255 255 / 0.5),
+    rgb(255 255 255 / 0.06) 46%,
+    transparent 70%,
+    rgb(255 255 255 / 0.18) 100%
+  );
+  --card-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 22px rgb(255 255 255 / 0.28),
+    0 18px 34px -22px rgb(var(--shade) / 0.5);
+  --net-tint: 0%;
+  --dial-face: rgb(255 255 255 / 0.4);
+  --dock-fill: rgb(255 255 255 / 0.6);
+  --dock-rim: rgb(255 255 255 / 0.9);
+}
+/* The page you are on, in the dock: violet on a lilac tile. */
+[data-theme="afterglow"] [data-ink="dock"] [aria-current="page"],
+[data-theme="porcelain"] [data-ink="dock"] [aria-current="page"],
+[data-theme="nectar"] [data-ink="dock"] [aria-current="page"] {
+  --primary: #7a42d2;
+}
+[data-theme="afterglow"] [data-ink="dock"] [data-marker],
+[data-theme="porcelain"] [data-ink="dock"] [data-marker],
+[data-theme="nectar"] [data-ink="dock"] [data-marker] {
+  --foreground: #8f4ff0;
+}
+
+/* Horizon, the first one (its id is still "afterglow"): lilac overhead and peach at the horizon */
+[data-theme="afterglow"] {
+  --background: #f3e8f8;
+  --surface-sunken: rgb(180 140 242 / 0.2);
+  --muted-foreground: #463f5b;
+  --border: #e6daf3;
+  --line-strong: #776c8f;
+  --shade: 84 44 140;
+
+  --page-glow:
+    radial-gradient(100% 48% at 50% -6%, #c5a6f6 0%, rgb(203 176 247 / 0.8) 44%, transparent 100%),
+    radial-gradient(64% 42% at 104% 72%, #ffb5a1 0%, rgb(252 194 178 / 0.65) 46%, transparent 100%),
+    radial-gradient(58% 38% at -8% 50%, #ffc0b0 0%, rgb(251 203 191 / 0.55) 48%, transparent 100%),
+    radial-gradient(80% 34% at 28% 110%, #c9acf6 0%, transparent 100%);
+}
+
+/* Porcelain: soft periwinkle blue, lit from the top left */
+[data-theme="porcelain"] {
+  --background: #ebf0fc;
+  --surface-sunken: rgb(120 146 226 / 0.2);
+  --muted-foreground: #3c4562;
+  --border: #d6def4;
+  --line-strong: #6d789a;
+  --shade: 44 62 140;
+
+  --page-glow:
+    radial-gradient(130% 96% at 14% -12%, #9db4f0 0%, #bccbf6 38%, #d9e2fb 70%, transparent 100%),
+    radial-gradient(95% 50% at 100% 112%, #c2cff7, transparent 100%);
+}
+
+/* Nectar: warm peach, lit from the bottom right like a low sun */
+[data-theme="nectar"] {
+  --background: #fdf3ec;
+  --surface-sunken: rgb(240 170 128 / 0.2);
+  --muted-foreground: #55403f;
+  --border: #f3dcd3;
+  --line-strong: #8d7371;
+  --shade: 126 60 52;
+
+  --page-glow:
+    radial-gradient(135% 100% at 86% 108%, #ffc19f 0%, #ffd4bb 38%, #ffe8da 70%, transparent 100%),
+    radial-gradient(95% 50% at 0% -12%, #ffdcc8, transparent 100%);
+}
+
 /* For people who ask their device for less transparency */
 @media (prefers-reduced-transparency: reduce) {
   :root,
@@ -460,6 +647,14 @@
     var(--card-sheen), var(--glass-fill);
   border: 1px solid color-mix(in oklab, var(--tone) 10%, var(--glass-line));
   box-shadow: var(--card-edge);
+
+  /* White under the corner's color: green over lilac would turn grey. */
+  :is([data-theme="afterglow"], [data-theme="porcelain"], [data-theme="nectar"]) & {
+    background:
+      radial-gradient(70% 150% at 100% 0%, color-mix(in oklab, var(--tone) 26%, transparent), transparent 76%),
+      radial-gradient(80% 165% at 100% 0%, rgb(255 255 255 / 0.85), transparent 80%),
+      var(--card-sheen), var(--glass-fill);
+  }
 }
 
 /* The light under a filled accent shape: the add button, the first quick action, the active page. */
@@ -522,7 +717,7 @@
 /* ── Motion ────────────────────────────────────────────────
    One curve and a few moves, so the whole app feels like one thing. Rules:
    - Move transform and opacity, which don't lay out the page again. Two small charts also
-     draw themselves (clip-path, stroke-dashoffset).
+     draw themselves (clip-path).
    - Figures are readable at once: a chart may draw, but its amount doesn't wait for it.
    - Lists stop animating after ten items, and nothing starts later than about half a second.
    - All of it is off for people who ask for reduced motion (see the base layer below).
@@ -548,9 +743,12 @@
     clip-path: inset(-24px);
   }
 }
-@keyframes sweep {
+@keyframes draw-up {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(100% -24px -24px);
+  }
+  to {
+    clip-path: inset(-24px);
   }
 }
 @keyframes appear {
@@ -587,9 +785,9 @@
   animation: draw 900ms var(--ease-glide) 150ms backwards;
 }
 
-/* A ring drawn from the top. For a circle with pathLength={1}. */
-@utility sweep {
-  animation: sweep 900ms var(--ease-glide) 150ms backwards;
+/* The same for a line that stands up, drawn from its foot. */
+@utility draw-up {
+  animation: draw-up 900ms var(--ease-glide) 150ms backwards;
 }
 
 /* What sits on a line, once most of it is drawn. */

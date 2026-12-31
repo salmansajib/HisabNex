@@ -13,7 +13,7 @@ import { editFromExpense } from "@/lib/entry-edit";
 import { formatDayLabel, formatMoney, paymentMethodLabel } from "@/lib/format";
 import type { PaymentMethod } from "@/types/database";
 import { Card, CategoryBadge, EmptyState, PageHeader, RowAmount, RowText } from "./bits";
-import { CategoryRing } from "./category-ring";
+import { CategoryStems } from "./category-stems";
 import { MonthCalendar } from "./month-calendar";
 import { PaidWith } from "./paid-with";
 
@@ -151,24 +151,20 @@ export function ExpensesView({
           ref={trackHeight}
           className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:sticky lg:top-[min(5.5rem,calc(100dvh_-_var(--h,0px)_-_var(--dock-clear)_-_1rem))] lg:grid-cols-1"
         >
-          <section className="glass-card rounded-xl p-4">
-            <CategoryRing
-              key={month}
-              slices={byCategory.map((c) => ({ id: c.category.id, value: c.total, label: c.category.name }))}
-              title="Spent"
-              total={total}
-              label="Spending by category"
-              empty="Nothing spent."
-              selected={categoryId}
-              onSelect={setCategoryId}
-            />
-          </section>
+          {/* Neighbors, so each needs a key of its own. */}
+          <CategoryStems
+            key={`spent ${month}`}
+            items={byCategory.map(({ category: { id, name, icon }, total }) => ({ id, name, icon, value: total }))}
+            total={total}
+            selected={categoryId}
+            onSelect={setCategoryId}
+          />
           <div className="min-w-0 md:max-lg:row-span-2 md:max-lg:*:h-full">
             <MonthCalendar key={month} month={month} today={today} totals={byDay} selected={day} onSelect={pickDay} />
           </div>
           {total > 0 && (
             <PaidWith
-              key={month}
+              key={`paid ${month}`}
               items={[...byMethod].map(([m, sum]) => ({ method: m, total: sum }))}
               total={total}
               selected={method}

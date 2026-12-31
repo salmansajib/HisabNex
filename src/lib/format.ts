@@ -13,6 +13,10 @@ export function formatMoney(amount: number, opts: { sign?: "minus" } = {}) {
 
 const money2 = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** An amount short enough to sit on a chart, without the sign: "3,640", "1.2L" from a lakh up. */
+export const formatBrief = (amount: number) =>
+  amount >= 99_999.5 ? `${Math.round(amount / 10_000) / 10}L` : amount < 1 ? "<1" : money.format(Math.round(amount));
+
 /** A hero amount in two parts, so its decimals can be dimmed: "−৳61,300" and ".63". */
 export function splitMoney(value: number) {
   const text = `${value < 0 ? "−" : ""}৳${money2.format(Math.abs(value))}`;
