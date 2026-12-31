@@ -15,9 +15,15 @@
       [data-theme="golden-hour"] { --page: #0b0806; --card: #1a1613; --line: #352d27; --ink: #f8f4ef; --muted: #b8aca0; --primary: #ffc53d; --on-primary: #1f1300; }
       [data-theme="blue-hour"] { --page: #05070f; --card: #121622; --line: #283046; --ink: #f2f5fb; --muted: #a3adc2; --primary: #6b9dff; --on-primary: #030b1f; }
       [data-theme="starlight"] { --page: #000000; --card: #111112; --line: #2a2a2d; --ink: #f4f4f6; --muted: #a6a6ab; --primary: #f4f4f6; --on-primary: #0a0a0b; }
+      [data-theme="moonlight"] { --page: #0a0d15; --card: #171b27; --line: #2b3245; --ink: #f6f5fa; --muted: #bfc7d9; --primary: #c6a4ff; --on-primary: #170a2e; }
+      [data-theme="velvet"] { --page: #0f0a15; --card: #1c1426; --line: #352a42; --ink: #f6f5fa; --muted: #cabfd6; --primary: #c6a4ff; --on-primary: #170a2e; }
+      [data-theme="graphite"] { --page: #0c0c0e; --card: #1a1a1d; --line: #303034; --ink: #f6f5fa; --muted: #c3c1c7; --primary: #c6a4ff; --on-primary: #170a2e; }
       [data-theme="first-light"] { --page: #ffc53d; --card: #ffffff; --line: #ffffff; --ink: #1c1405; --muted: #584e3c; --primary: #1c1405; --on-primary: #ffc53d; --accent: #ffb81f; color-scheme: light; }
       [data-theme="clear-sky"] { --page: #1a59e6; --card: #ffffff; --line: #ffffff; --ink: #0a1530; --muted: #4a5775; --primary: #124fe0; --on-primary: #ffffff; color-scheme: light; }
       [data-theme="silver-lining"] { --page: #d3d9df; --card: #fbfcfd; --line: #fbfcfd; --ink: #0b0f12; --muted: #424c56; --primary: #0e1215; --on-primary: #2ee59a; --accent: #0a8f60; color-scheme: light; }
+      [data-theme="afterglow"] { --page: #ccb0f7; --card: #ffffff; --line: #ffffff; --ink: #1b2030; --muted: #463f5b; --primary: #1f2636; --on-primary: #ffffff; --accent: #6a31c6; color-scheme: light; }
+      [data-theme="porcelain"] { --page: #b6c6f5; --card: #ffffff; --line: #ffffff; --ink: #1b2030; --muted: #3c4562; --primary: #1f2636; --on-primary: #ffffff; --accent: #6a31c6; color-scheme: light; }
+      [data-theme="nectar"] { --page: #fee9dd; --card: #ffffff; --line: #ffffff; --ink: #1b2030; --muted: #55403f; --primary: #1f2636; --on-primary: #ffffff; --accent: #6a31c6; color-scheme: light; }
 
       * { box-sizing: border-box; margin: 0; }
       body { display: flex; min-height: 100dvh; align-items: center; justify-content: center; padding: 40px 16px; background: var(--page); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -29,9 +35,12 @@
       button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     </style>
     <script>
-      // The theme saved by the app. Without one, or with one that no longer exists, it is Nightfall.
+      // The theme saved by the app; in Auto, the favorite for how the device is now.
+      // Without one, or with one that no longer exists, it is Nightfall.
       try {
-        document.documentElement.dataset.theme = localStorage.getItem("theme") || "nightfall";
+        var tone = matchMedia("(prefers-color-scheme: dark)").matches ? "theme-dark" : "theme-light";
+        var key = localStorage.getItem("theme-auto") === "on" ? tone : "theme";
+        document.documentElement.dataset.theme = localStorage.getItem(key) || "nightfall";
         document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement)
           .getPropertyValue("--page")
           .trim();

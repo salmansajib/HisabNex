@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 
 import { useSignOut } from "@/components/auth/sign-out";
-import { ThemeSubMenu } from "@/components/shell/theme-picker";
+import { ThemeMenuItems } from "@/components/shell/theme-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +15,7 @@ import {
 
 /**
  * The end of a page's header: the initials of who is signed in. Opens a menu with their
- * email, the color themes and Sign out.
+ * email, light or dark, all themes and Sign out.
  */
 export function AccountMenu({ label, email, initials }: { label: string; email: string; initials: string }) {
   const { start, leaving, blocked, warning } = useSignOut();
@@ -36,7 +36,8 @@ export function AccountMenu({ label, email, initials }: { label: string; email: 
             {email !== label && <span className="truncate">{email}</span>}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <ThemeSubMenu />
+          <ThemeMenuItems />
+          <DropdownMenuSeparator />
           <DropdownMenuItem
             className="h-11 gap-2.5 px-2.5 font-semibold"
             disabled={blocked}
