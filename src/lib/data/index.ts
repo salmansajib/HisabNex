@@ -6,7 +6,6 @@
  */
 import "server-only";
 
-import { format, parseISO, subDays } from "date-fns";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -14,73 +13,24 @@ import { cache } from "react";
 import { SESSION_ENDED } from "@/lib/auth/paths";
 import { touchSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/types/database";
 import type { EntryInput, EntryTarget } from "@/lib/validations/entry";
+import { hourInDhaka, todayInDhaka, type Contact, type Expense, type ExpenseCategory, type LedgerEntry, type Snapshot } from "./derive";
 
-type Tables = Database["public"]["Tables"];
-export type Contact = Tables["contacts"]["Row"];
-export type LedgerEntry = Tables["ledger_entries"]["Row"];
-export type ExpenseCategory = Tables["expense_categories"]["Row"];
-export type Expense = Tables["expenses"]["Row"];
+export type * from "./derive";
 
-export type ExpenseWithCategory = Expense & {
-  category: ExpenseCategory | null;
-  /** The shop, when this was bought on credit. */
-  creditFrom: Contact | null;
-};
-
-/**
- * A ledger entry plus what it means:
- * - `purchase`: for a credit purchase, the expense it was bought as;
- * - `balanceBefore`: the contact's balance just before it, which tells a loan
- *   ("You lent") apart from a repayment ("You paid back"). See `ledgerEntryLabel`.
- */
-export type LedgerEntryView = LedgerEntry & { purchase: ExpenseWithCategory | null; balanceBefore: number };
-
-export type ContactWithBalance = Contact & {
-  /** Positive: they owe you ("Owes you"). Negative: you owe them ("You owe"). */
-  balance: number;
-  lastEntry: LedgerEntryView | null;
-  entryCount: number;
-  /** Credit purchases from this contact; deleting the contact removes them from Expenses too. */
-  purchaseCount: number;
-};
-
-export type StatementRow = LedgerEntryView & { runningBalance: number };
-
-export type CategoryTotal = { category: ExpenseCategory; total: number; share: number };
-
-export type ActivityItem =
-  | { kind: "ledger"; date: string; entry: LedgerEntryView; contact: Contact }
-  | { kind: "expense"; date: string; expense: ExpenseWithCategory };
-
-/** The user's calendar day, in Bangladesh time (the app works in BDT). */
+/** The user's calendar day. Request-time only, because it reads the clock. */
 export async function getToday() {
   await io();
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+  return todayInDhaka();
 }
 
-/** The time of day in Bangladesh as a fractional hour, e.g. 13.5 for 1:30 pm. */
+/** The time of day as a fractional hour, e.g. 13.5 for 1:30 pm. */
 export async function getCurrentHour() {
   await io();
-  const time = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Dhaka",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date());
-  const [hour, minute] = time.split(":").map(Number);
-  return hour + minute / 60;
+  return hourInDhaka();
 }
 
 // ── Loading ──────────────────────────────────────────────────────────────────
-
-type Snapshot = {
-  contacts: Contact[];
-  ledgerEntries: LedgerEntry[];
-  expenses: Expense[];
-  categories: ExpenseCategory[];
-};
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 const PAGE = 1000; // Supabase returns at most 1000 rows per request by default.
@@ -101,15 +51,15 @@ const num = <T extends { amount: number }>(r: T): T => ({ ...r, amount: Number(r
 
 /**
  * All of the signed-in user's rows, loaded once per request and shared by every
- * getter below. A personal ledger is small, so the screens' sums and joins stay
+ * function below. A personal ledger is small, so the screens' sums and joins stay
  * in TypeScript rather than in SQL.
  */
-const load = cache(async (): Promise<Snapshot & { supabase: Client }> => {
+const read = cache(async (): Promise<(Snapshot & { supabase: Client; userId: string }) | { ended: string }> => {
   // Request-time only: the session check compares the token's expiry with the clock.
   await io();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) redirect("/login");
+  if (!data?.claims?.sub) return { ended: "/login" };
 
   const [live, contacts, ledgerEntries, expenses, categories] = await Promise.all([
     // Past its limits or signed out elsewhere, the queries below come back empty.
@@ -119,11 +69,12 @@ const load = cache(async (): Promise<Snapshot & { supabase: Client }> => {
     all<Expense>((a, b) => supabase.from("expenses").select("*").order("created_at").order("id").range(a, b)),
     all<ExpenseCategory>((a, b) => supabase.from("expense_categories").select("*").order("created_at").order("name").order("id").range(a, b)),
   ]);
-  if (!live) redirect(SESSION_ENDED);
+  if (!live) return { ended: SESSION_ENDED };
   // The default categories share one created_at, so they come back A–Z; keep "Other" last.
   categories.sort((x, y) => Number(isFallback(x)) - Number(isFallback(y)));
   return {
     supabase,
+    userId: data.claims.sub,
     contacts,
     ledgerEntries: ledgerEntries.map(num),
     expenses: expenses.map(num),
@@ -131,163 +82,25 @@ const load = cache(async (): Promise<Snapshot & { supabase: Client }> => {
   };
 });
 
-const signed = (e: LedgerEntry) => (e.type === "gave" ? e.amount : -e.amount);
-
-const withCategory = (s: Snapshot) => (e: Expense): ExpenseWithCategory => {
-  const entry = e.ledger_entry_id ? s.ledgerEntries.find((l) => l.id === e.ledger_entry_id) : undefined;
-  return {
-    ...e,
-    category: s.categories.find((c) => c.id === e.category_id) ?? null,
-    creditFrom: (entry && s.contacts.find((c) => c.id === entry.contact_id)) ?? null,
-  };
-};
-
-// Timestamps are compared as times, not text: "12:00:00Z" and "12:00:00.001Z" sort wrong as strings.
-const added = (a: { created_at: string }, b: { created_at: string }) => Date.parse(a.created_at) - Date.parse(b.created_at);
-
-// Same day: the one added first comes first.
-const chronological = (a: LedgerEntry, b: LedgerEntry) =>
-  a.entry_date.localeCompare(b.entry_date) || added(a, b) || a.id.localeCompare(b.id);
-
-const withPurchase = (s: Snapshot) => (e: LedgerEntry): LedgerEntryView => {
-  const bought = s.expenses.find((x) => x.ledger_entry_id === e.id);
-  const balanceBefore = s.ledgerEntries
-    .filter((x) => x.contact_id === e.contact_id && chronological(x, e) < 0)
-    .reduce((sum, x) => sum + signed(x), 0);
-  return { ...e, purchase: bought ? withCategory(s)(bought) : null, balanceBefore };
-};
-type Sortable = { date: string; created_at: string; id: string };
-const byDateDesc = (a: Sortable, b: Sortable) =>
-  b.date.localeCompare(a.date) || added(b, a) || b.id.localeCompare(a.id);
-
-// ── Reads ────────────────────────────────────────────────────────────────────
-
-export async function getContactsWithBalances(): Promise<ContactWithBalance[]> {
-  const s = await load();
-  return s.contacts
-    .filter((c) => !c.archived)
-    .map((c) => {
-      const entries = s.ledgerEntries
-        .filter((e) => e.contact_id === c.id)
-        .sort(chronological)
-        .map(withPurchase(s));
-      return {
-        ...c,
-        balance: entries.reduce((sum, e) => sum + signed(e), 0),
-        lastEntry: entries.at(-1) ?? null,
-        entryCount: entries.length,
-        purchaseCount: entries.filter((e) => e.purchase).length,
-      };
-    })
-    // Most recent activity first; contacts with no entries yet, newest first.
-    .sort(
-      (a, b) =>
-        (b.lastEntry?.entry_date ?? "").localeCompare(a.lastEntry?.entry_date ?? "") || added(b, a),
-    );
+/** The same for pages and Server Actions: without a live session it opens the sign-in page. */
+async function load() {
+  const rows = await read();
+  if ("ended" in rows) redirect(rows.ended);
+  return rows;
 }
 
-/** Each contact's balance at the end of each of the last `days` days, today last. */
-async function getDailyBalances(days: number): Promise<Record<string, number[]>> {
-  const [s, today] = await Promise.all([load(), getToday()]);
-  const dates = Array.from({ length: days }, (_, i) => format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"));
-  return Object.fromEntries(
-    s.contacts.map((c) => {
-      const entries = s.ledgerEntries.filter((e) => e.contact_id === c.id);
-      const balanceOn = (date: string) => entries.reduce((sum, e) => (e.entry_date <= date ? sum + signed(e) : sum), 0);
-      // To the paisa, so a rounding error in the sum can't show up as a balance.
-      return [c.id, dates.map((date) => Math.round(balanceOn(date) * 100) / 100)];
-    }),
-  );
+/** The same for Route Handlers: null without a live session. */
+export async function readSnapshot(): Promise<{ userId: string; supabase: Client; snapshot: Snapshot } | null> {
+  const rows = await read();
+  if ("ended" in rows) return null;
+  const { userId, supabase, contacts, ledgerEntries, expenses, categories } = rows;
+  return { userId, supabase, snapshot: { contacts, ledgerEntries, expenses, categories } };
 }
 
-export async function getLedgerTotals() {
-  const list = await getContactsWithBalances();
-  const receivable = list.filter((c) => c.balance > 0);
-  const payable = list.filter((c) => c.balance < 0);
-  return {
-    receivable: receivable.reduce((s, c) => s + c.balance, 0),
-    receivableCount: receivable.length,
-    payable: -payable.reduce((s, c) => s + c.balance, 0),
-    payableCount: payable.length,
-  };
-}
-
-export type NetDay = { /** "YYYY-MM-DD" */ date: string; net: number };
-
-/**
- * What everyone owes you minus what you owe, at the end of each of the last `days` days, today last.
- * Today is the current total, so it always matches `getLedgerTotals`, even with entries dated ahead.
- */
-export async function getNetHistory(days: number): Promise<NetDay[]> {
-  const [daily, contacts, today] = await Promise.all([getDailyBalances(days), getContactsWithBalances(), getToday()]);
-  const paisa = (n: number) => Math.round(n * 100) / 100;
-  return Array.from({ length: days }, (_, i) => ({
-    date: format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"),
-    net: paisa(contacts.reduce((sum, c) => sum + (i === days - 1 ? c.balance : daily[c.id][i]), 0)),
-  }));
-}
-
-export async function getContact(id: string) {
-  const list = await getContactsWithBalances();
-  return list.find((c) => c.id === id) ?? null;
-}
-
-/** Newest first, each row carrying the balance right after it. */
-export async function getStatement(contactId: string): Promise<StatementRow[]> {
-  const s = await load();
-  let running = 0;
-  return s.ledgerEntries
-    .filter((e) => e.contact_id === contactId)
-    .sort(chronological)
-    .map((e) => ({ ...withPurchase(s)(e), runningBalance: (running += signed(e)) }))
-    .reverse();
-}
-
-export async function getCategories() {
-  return (await load()).categories;
-}
-
-/**
- * All expenses, newest first, including credit purchases (they count as spending
- * on the day bought). The Expenses screen filters by month on the client.
- */
-export async function getExpenses(): Promise<ExpenseWithCategory[]> {
-  const s = await load();
-  return s.expenses
-    .map(withCategory(s))
-    .sort((a, b) => byDateDesc({ ...a, date: a.expense_date }, { ...b, date: b.expense_date }));
-}
-
-/** month: "2026-12" */
-export async function getCategoryTotals(month: string): Promise<CategoryTotal[]> {
-  const s = await load();
-  const inMonth = s.expenses.filter((e) => e.expense_date.startsWith(month));
-  const total = inMonth.reduce((sum, e) => sum + e.amount, 0);
-  return s.categories
-    .map((category) => {
-      const sum = inMonth.filter((e) => e.category_id === category.id).reduce((t, e) => t + e.amount, 0);
-      return { category, total: sum, share: total ? sum / total : 0 };
-    })
-    .filter((c) => c.total > 0)
-    .sort((a, b) => b.total - a.total);
-}
-
-export async function getRecentActivity(limit = 6): Promise<ActivityItem[]> {
-  const s = await load();
-  const ledger: ActivityItem[] = s.ledgerEntries.flatMap((entry) => {
-    const contact = s.contacts.find((c) => c.id === entry.contact_id);
-    return contact ? [{ kind: "ledger" as const, date: entry.entry_date, entry: withPurchase(s)(entry), contact }] : [];
-  });
-  // A credit purchase already shows as its ledger entry, so skip its expense twin.
-  const spend: ActivityItem[] = s.expenses.filter((e) => !e.ledger_entry_id).map((e) => ({
-    kind: "expense",
-    date: e.expense_date,
-    expense: withCategory(s)(e),
-  }));
-  const row = (a: ActivityItem) => (a.kind === "ledger" ? a.entry : a.expense);
-  return [...ledger, ...spend]
-    .sort((a, b) => byDateDesc({ ...row(a), date: a.date }, { ...row(b), date: b.date }))
-    .slice(0, limit);
+/** All of the user's rows. Screens work out what they show with the functions in `derive.ts`. */
+export async function getSnapshot(): Promise<Snapshot> {
+  const { contacts, ledgerEntries, expenses, categories } = await load();
+  return { contacts, ledgerEntries, expenses, categories };
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────────

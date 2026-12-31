@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { PageSkeleton } from "@/components/hisab/page-skeleton";
-
 import { ExpensesView } from "@/components/hisab/expenses-view";
-import { getCategories, getExpenses, getToday } from "@/lib/data";
+import { PageSkeleton } from "@/components/hisab/page-skeleton";
+import { getSnapshot, getToday } from "@/lib/data";
+import { allExpenses } from "@/lib/data/derive";
 
 export const metadata: Metadata = { title: "Expenses" };
 
@@ -17,6 +17,6 @@ export default function ExpensesPage() {
 }
 
 async function ExpensesContent() {
-  const [expenses, categories, today] = await Promise.all([getExpenses(), getCategories(), getToday()]);
-  return <ExpensesView expenses={expenses} categories={categories} today={today} />;
+  const [snapshot, today] = await Promise.all([getSnapshot(), getToday()]);
+  return <ExpensesView expenses={allExpenses(snapshot)} categories={snapshot.categories} today={today} />;
 }

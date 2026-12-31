@@ -99,3 +99,14 @@ export function avatarHue(id: string) {
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return AVATAR_HUES[h % AVATAR_HUES.length];
 }
+
+/** "just now", "5 min ago", "2 h ago" or "3 days ago". Both are times in ms. */
+export function formatAgo(then: number, now: number) {
+  const minutes = Math.floor((now - then) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}

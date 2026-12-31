@@ -7,7 +7,7 @@ import { editFromLedger } from "@/lib/entry-edit";
 import { formatMoney, ledgerEntryLabel, paidBack, splitMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { EmptyState } from "./bits";
+import { EmptyState, WaitingMark } from "./bits";
 import { ShareMeter } from "./share-meter";
 
 /** The balance, how much of it is paid back, and the ways to add to it, across the page. From `md` up. */
@@ -97,7 +97,12 @@ export function Passbook({ rows, gave, got, today }: { rows: StatementRow[]; gav
                     <span className="tabular text-[13px] whitespace-nowrap text-muted-foreground">{day}</span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate text-sm font-semibold">{ledgerEntryLabel(r)}</span>
-                      {detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
+                      {(detail || r.waiting) && (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {r.waiting && <WaitingMark alone={!detail} />}
+                          {detail}
+                        </span>
+                      )}
                     </span>
                     <span className={AMOUNT}>{r.type === "gave" && formatMoney(r.amount)}</span>
                     <span className={AMOUNT}>{r.type === "got" && formatMoney(r.amount)}</span>

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -8,6 +9,12 @@ const nextConfig: NextConfig = {
     // While offline, navigations and saves wait and are sent again on reconnect. A save can
     // reach the server twice this way, so new entries carry their own id (see saveEntry).
     useOffline: true,
+  },
+  compiler: {
+    // Here and not after `next build`: Vercel copies public/ before that ends.
+    runAfterProductionCompile: async ({ projectDir }) => {
+      execFileSync(process.execPath, ["scripts/build-sw.mjs"], { cwd: projectDir, stdio: "inherit" });
+    },
   },
   async headers() {
     return [

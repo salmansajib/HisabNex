@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Clock } from "lucide-react";
 import Link from "next/link";
 import { pageHeader } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -132,12 +132,27 @@ export function BalanceTile({
   );
 }
 
+/** Marks an entry that is only on this device so far. Goes before the row's other details. */
+export function WaitingMark({ alone = false }: { alone?: boolean }) {
+  return (
+    <span className="font-semibold text-foreground">
+      <Clock className="mr-1 inline size-3 -translate-y-px" strokeWidth={2.4} aria-hidden />
+      Waiting to sync{!alone && " · "}
+    </span>
+  );
+}
+
 /** The two lines of text in a list row. */
-export function RowText({ title, detail }: { title: React.ReactNode; detail?: React.ReactNode }) {
+export function RowText({ title, detail, waiting }: { title: React.ReactNode; detail?: React.ReactNode; waiting?: boolean }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="truncate text-sm font-semibold">{title}</span>
-      {detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
+      {(detail || waiting) && (
+        <span className="truncate text-xs text-muted-foreground">
+          {waiting && <WaitingMark alone={!detail} />}
+          {detail}
+        </span>
+      )}
     </span>
   );
 }

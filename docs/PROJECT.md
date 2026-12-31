@@ -171,6 +171,8 @@ group by c.id;
 
 **Indexes:** `ledger_entries (user_id, contact_id, entry_date)`, `expenses (user_id, expense_date)`.
 
+**Offline entries** (`0004_offline_entries.sql`): `synced_entries (user_id, entry_id, synced_at)` holds one receipt per synced entry. `sync_entry()` writes the receipt and the entry together, so sending an entry again changes nothing, even after it was edited or deleted.
+
 **Triggers:** on a new `auth.users` row, insert into `profiles` and seed the default `expense_categories`.
 
 ---
@@ -221,6 +223,7 @@ hisabnex/
 | `/expenses`              | Monthly expense list, filters, charts |
 | `/categories`            | Manage expense categories |
 | `/settings`              | Profile, currency |
+| `/offline`               | The app without a connection. The service worker shows it at the address you opened |
 
 ---
 
@@ -247,7 +250,7 @@ The app has seven color themes: four dark, three light. They share one design: n
 - The page and cards stay close to neutral, because a tinted card makes the accent look dull. The page light, buttons, links and charts all use the accent, and greys do the rest.
 - The accent never looks like the green for "owes you" or the red for "you owe". Nightfall's accent is emerald, so its "owes you" leans lime; Golden Hour's is gold, so its "you owe" leans pink. Starlight has no accent color at all, so those two stand out most, and it pulls category colors toward grey.
 - Themes are named after times of day and skies, never colors. The choice is saved on the device (`localStorage`). A small script at the start of `<body>` (`APPLY_SAVED_THEME`) applies it before the first paint and sets the class `dark` and the browser bar's color. A saved theme that no longer exists shows Nightfall.
-- To add a theme: give it a block in `globals.css`, an entry in `themes.ts` and its colors in `public/offline.html` (then raise `CACHE` in `public/sw.js`). Themes are picked in Settings and, from `md` up, in the account menu (`theme-picker.tsx`).
+- To add a theme: give it a block in `globals.css`, an entry in `themes.ts` and its colors in `public/offline.html`. Themes are picked in Settings and, from `md` up, in the account menu (`theme-picker.tsx`).
 - Text aims for at least 4.5:1, even over the brightest light.
 - Saved category colors are tinted when drawn (`themed()` in `src/lib/colors.ts`), never rewritten. The category ring doesn't use them: its slices are shades of the accent, strongest for the biggest (`chartShade()`). `--lit` is the brightest part of a chart; it differs from `--mark` only where the vivid accent can't be a thin line.
 - The look comes from effect tokens (`--page-glow`, `--glass-fill`, `--glass-line`, `--card-sheen`, `--card-edge`, `--chart-glow`). Dialogs, drawers and menus stay solid.
@@ -324,11 +327,12 @@ The app has seven color themes: four dark, three light. They share one design: n
 ### Phase 5: Installable app (PWA)
 - [x] Manifest, icons, shortcuts, install option in Settings
 - [x] Offline page and banner, saves sent again on reconnect
+- [x] View the last synced figures and add entries offline, with sync (see README, "Installed app and offline")
 - [ ] Test on a real Android phone and iPhone
 
 ### Later (v1.1+)
 - Push reminders for due dates
-- Add entries while offline, with sync
+- Edit and delete while offline
 - Budgets per category
 - Due-date reminders for ledger entries
 - CSV / PDF export of statements

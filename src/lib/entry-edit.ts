@@ -1,4 +1,5 @@
 import type { ExpenseWithCategory, LedgerEntryView } from "@/lib/data";
+import type { OutboxEntry } from "@/lib/offline/db";
 import type { PaymentMethod } from "@/types/database";
 
 /** "credit": bought on credit (বাকিতে কেনা). */
@@ -17,6 +18,8 @@ export type EntryEdit = {
   contactId?: string;
   categoryId?: string;
   paymentMethod?: PaymentMethod;
+  /** Only on this device so far: still to be sent, or refused by the server. */
+  unsent?: "waiting" | "rejected";
 };
 
 /** Balance effect of a ledger entry: gave raises it, got (incl. credit) lowers it. */
@@ -32,6 +35,7 @@ export function editFromLedger(e: LedgerEntryView): EntryEdit {
     note: e.note ?? "",
     contactId: e.contact_id,
     categoryId: e.purchase?.category_id ?? undefined,
+    unsent: e.waiting && "waiting",
   };
 }
 
@@ -46,6 +50,7 @@ export function editFromExpense(e: ExpenseWithCategory): EntryEdit {
       note: e.note ?? "",
       contactId: e.creditFrom?.id,
       categoryId: e.category_id ?? undefined,
+      unsent: e.waiting && "waiting",
     };
   }
   return {
@@ -56,5 +61,21 @@ export function editFromExpense(e: ExpenseWithCategory): EntryEdit {
     note: e.note ?? "",
     categoryId: e.category_id ?? undefined,
     paymentMethod: e.payment_method,
+    unsent: e.waiting && "waiting",
+  };
+}
+
+/** An entry the server refused, to be fixed and sent again. */
+export function editFromOutbox({ id, input }: OutboxEntry): EntryEdit {
+  return {
+    id,
+    kind: input.kind,
+    amount: input.amount,
+    date: input.date,
+    note: input.note ?? "",
+    contactId: "contactId" in input ? input.contactId : undefined,
+    categoryId: "categoryId" in input ? input.categoryId : undefined,
+    paymentMethod: input.kind === "expense" ? input.paymentMethod : undefined,
+    unsent: "rejected",
   };
 }

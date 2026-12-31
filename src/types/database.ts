@@ -182,6 +182,21 @@ export type Database = {
         /** The new ledger entry's id. */
         Returns: string;
       };
+      /** Writes an entry that was added on a device, once. False: it had already been written. */
+      sync_entry: {
+        Args: {
+          p_entry_id: string;
+          p_kind: "expense" | "credit" | "gave" | "got";
+          p_amount: number;
+          p_date: string;
+          p_created_at: string;
+          p_note?: string | null;
+          p_contact_id?: string | null;
+          p_category_id?: string | null;
+          p_payment_method?: PaymentMethod | null;
+        };
+        Returns: boolean;
+      };
       /** Starts the limits of a session that just began. */
       start_session: { Args: { p_keep: boolean }; Returns: boolean };
       /** Counts as use. False: the session has ended. */

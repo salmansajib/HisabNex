@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { listenForInstall } from "@/lib/install";
 
-/** Registers the service worker (`public/sw.js`) and catches the browser's install prompt. */
+/** Registers the service worker (`src/sw/sw.ts`, built to `/sw.js`) and catches the browser's install prompt. */
 export function PwaSetup() {
   useEffect(() => listenForInstall(), []);
 

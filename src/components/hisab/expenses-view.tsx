@@ -219,6 +219,7 @@ export function ExpensesView({
                     >
                       <CategoryBadge name={e.category?.name} color={e.category?.color} icon={e.category?.icon} />
                       <RowText
+                        waiting={e.waiting}
                         title={e.note ?? e.category?.name ?? "Other"}
                         // The category only when the title is a note, so it isn't said twice.
                         detail={[e.note && e.note !== e.category?.name && (e.category?.name ?? "Other"), paymentMethodLabel[e.payment_method], e.creditFrom?.name]

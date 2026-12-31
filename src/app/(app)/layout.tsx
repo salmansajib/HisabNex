@@ -3,24 +3,23 @@ import { Suspense } from "react";
 
 import { AccountCard, AccountCardSkeleton } from "@/components/auth/account-card";
 import { IdleWatch } from "@/components/auth/idle-watch";
+import { AppBanner } from "@/components/offline/app-banner";
+import { OfflineSync } from "@/components/offline/offline-sync";
 import { OpenQuickAddFromUrl } from "@/components/quick-add/open-from-url";
 import { QuickAddProvider } from "@/components/quick-add/quick-add-context";
 import { QuickAddSheetLoader } from "@/components/quick-add/quick-add-sheet-loader";
 import { AccountProvider } from "@/components/shell/account-slot";
+import { AppFrame } from "@/components/shell/app-frame";
 import { Dock } from "@/components/shell/dock";
+import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
+import { getCurrentUser } from "@/lib/auth/user";
 import { KEEP_COOKIE } from "@/lib/supabase/cookies";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCategories, getContactsWithBalances, getToday } from "@/lib/data";
+import { getSnapshot, getToday } from "@/lib/data";
+import { quickAddOptions } from "@/lib/data/derive";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   // Not awaited: the shell renders at once and the quick-add form reads this behind <Suspense>.
-  const options = Promise.all([getContactsWithBalances(), getCategories(), getToday()]).then(
-    ([contacts, categories, today]) => ({
-      today,
-      contacts: contacts.map(({ id, name, balance }) => ({ id, name, balance })),
-      categories: categories.map(({ id, name, color, icon }) => ({ id, name, color, icon })),
-    }),
-  );
+  const options = Promise.all([getSnapshot(), getToday()]).then(([snapshot, today]) => quickAddOptions(snapshot, today));
 
   return (
     <QuickAddProvider options={options}>
@@ -32,24 +31,37 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         }
       >
-        <div className="min-h-dvh px-4 pt-6 pb-[calc(var(--dock-clear)+1.5rem)] md:px-8 md:pt-4">
-          <main className="mx-auto w-full max-w-[1440px] min-w-0">{children}</main>
-        </div>
+        <AppFrame>{children}</AppFrame>
       </AccountProvider>
-      <Dock />
+      {/* Reads the address, which isn't known when a contact page is prerendered. */}
+      <Suspense>
+        <Dock />
+      </Suspense>
       <QuickAddSheetLoader />
+      <RefreshOnReturn />
       <Suspense>
         <OpenQuickAddFromUrl />
       </Suspense>
       <Suspense>
-        <IdleWatchIfShort />
+        <DeviceSession />
       </Suspense>
     </QuickAddProvider>
   );
 }
 
-/** Reads a cookie, so it needs its own boundary. */
-async function IdleWatchIfShort() {
-  if (!isSupabaseConfigured || (await cookies()).has(KEEP_COOKIE)) return null;
-  return <IdleWatch />;
+/**
+ * With "Keep me signed in" the device keeps a copy for use offline. Without it, it keeps
+ * nothing and the screen is cleared after an hour. Reads the session, so it needs its own boundary.
+ */
+async function DeviceSession() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const keep = (await cookies()).has(KEEP_COOKIE);
+  return (
+    <>
+      <OfflineSync userId={user.id} keep={keep} />
+      <AppBanner userId={user.id} />
+      {!keep && <IdleWatch />}
+    </>
+  );
 }

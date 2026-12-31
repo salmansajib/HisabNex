@@ -1,9 +1,9 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { useOffline } from "next/offline";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import { useState, useTransition } from "react";
+import { useNeedsConnection } from "@/components/offline/connection";
 import { button } from "@/lib/ui";
 
 /**
@@ -19,6 +19,7 @@ export function ConfirmDelete({
   description,
   consequences = [],
   confirmLabel = "Delete",
+  local = false,
   onConfirm,
 }: {
   open: boolean;
@@ -27,11 +28,13 @@ export function ConfirmDelete({
   description?: React.ReactNode;
   consequences?: React.ReactNode[];
   confirmLabel?: string;
+  /** Only removes something from this device, so it also works without a connection. */
+  local?: boolean;
   onConfirm: () => Promise<string | void>;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const isOffline = useOffline();
+  const blocked = useNeedsConnection() && !local;
 
   const confirm = (e: React.MouseEvent) => {
     // Keep the dialog open until the delete finishes.
@@ -77,6 +80,12 @@ export function ConfirmDelete({
             </ul>
           )}
 
+          {blocked && !pending && (
+            <p role="status" className="text-center text-sm font-semibold text-muted-foreground">
+              You’re offline. This needs a connection.
+            </p>
+          )}
+
           {error && (
             <p role="alert" className="text-center text-sm font-semibold text-give">
               {error}
@@ -92,10 +101,10 @@ export function ConfirmDelete({
             </AlertDialogPrimitive.Cancel>
             <AlertDialogPrimitive.Action
               onClick={confirm}
-              disabled={pending}
+              disabled={pending || blocked}
               className={button.gave}
             >
-              {pending ? (isOffline ? "Waiting…" : "Deleting…") : confirmLabel}
+              {pending ? (blocked ? "Waiting…" : "Deleting…") : confirmLabel}
             </AlertDialogPrimitive.Action>
           </div>
         </AlertDialogPrimitive.Content>

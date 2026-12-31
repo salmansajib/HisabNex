@@ -15,11 +15,14 @@ import { AddContactForm } from "@/components/hisab/add-contact";
 import { CategoryIcon, ContactAvatar } from "@/components/hisab/bits";
 import { ConfirmDelete } from "@/components/hisab/confirm-delete";
 import { removeEntry, submitEntry } from "@/lib/data/actions";
-import { signedAmount } from "@/lib/entry-edit";
+import { useIsOfflineApp, useNeedsConnection } from "@/components/offline/connection";
+import { reopen } from "@/components/offline/offline-app-link";
+import { signedAmount, type EntryEdit } from "@/lib/entry-edit";
+import { addEntry, discardEntry, usesOutbox } from "@/lib/offline/sync";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { balanceLabel, formatMoney, ledgerEntryLabel } from "@/lib/format";
+import { balanceLabel, formatDayLabel, formatMoney, ledgerEntryLabel } from "@/lib/format";
 import { newId } from "@/lib/new-id";
-import { entrySchema } from "@/lib/validations/entry";
+import { entrySchema, type EntryInput } from "@/lib/validations/entry";
 import type { PaymentMethod } from "@/types/database";
 import { DateField, KindTabs, PaidWithField, TilePicker } from "./entry-fields";
 import { useQuickAdd, useQuickAddOptions, type EntryKind } from "./quick-add-context";
@@ -48,6 +51,7 @@ const HINTS: Partial<Record<EntryKind, string>> = {
   gave: "You lent them money, or paid back what you owed them.",
   got: "They paid you back, or you borrowed from them.",
 };
+const ON_DEVICE = "Saved on this device";
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"] as const;
 
 export function QuickAddSheet() {
@@ -55,10 +59,15 @@ export function QuickAddSheet() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   // Remount the form each time it opens so it starts from the preset.
   const formKey = `${isOpen}-${preset.kind ?? ""}-${preset.contactId ?? ""}-${preset.edit?.id ?? ""}`;
-  const title = preset.edit ? EDIT_TITLES[preset.edit.kind] : "New entry";
-  const description = preset.edit
-    ? "Change or delete this entry."
-    : "Add an expense, a credit purchase or a ledger entry.";
+  const { edit } = preset;
+  const title = !edit ? "New entry" : edit.unsent === "waiting" ? "Waiting to sync" : edit.unsent ? "Fix entry" : EDIT_TITLES[edit.kind];
+  const description = !edit
+    ? "Add an expense, a credit purchase or a ledger entry."
+    : edit.unsent === "waiting"
+      ? "This entry is only on this device so far."
+      : "Change or delete this entry.";
+  const form = (keypad: boolean) =>
+    edit?.unsent === "waiting" ? <WaitingEntry key={formKey} edit={edit} /> : <QuickAddForm key={formKey} keypad={keypad} />;
 
   if (isDesktop) {
     return (
@@ -67,7 +76,7 @@ export function QuickAddSheet() {
           <DialogTitle className={cn("flex h-9 items-center pr-12 text-lg font-bold", preset.edit && "mb-3")}>{title}</DialogTitle>
           <DialogDescription className="sr-only">{description}</DialogDescription>
           <Suspense fallback={<FormSkeleton />}>
-            <QuickAddForm key={formKey} keypad={false} />
+            {form(false)}
           </Suspense>
         </DialogContent>
       </Dialog>
@@ -82,7 +91,7 @@ export function QuickAddSheet() {
         <DrawerDescription className="sr-only">{description}</DrawerDescription>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <Suspense fallback={<FormSkeleton />}>
-            <QuickAddForm key={formKey} keypad />
+            {form(true)}
           </Suspense>
         </div>
       </DrawerContent>
@@ -94,27 +103,83 @@ function FormSkeleton() {
   return <div className="h-96 animate-pulse rounded-lg bg-sunken" aria-label="Loading" />;
 }
 
+/**
+ * An entry that hasn't been sent. It can be removed but not changed: a try to send it may have
+ * reached the server without an answer, and then the server keeps what it got first.
+ */
+function WaitingEntry({ edit }: { edit: EntryEdit }) {
+  const { setOpen } = useQuickAdd();
+  const { contacts, categories, today } = useQuickAddOptions();
+  const [removing, setRemoving] = useState(false);
+  const money = formatMoney(edit.amount);
+  const kind = KINDS.find((k) => k.value === edit.kind)?.label;
+  const details = [
+    kind,
+    contacts.find((c) => c.id === edit.contactId)?.name,
+    categories.find((c) => c.id === edit.categoryId)?.name,
+    formatDayLabel(edit.date, today),
+    edit.note,
+  ].filter(Boolean);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 rounded-lg bg-sunken p-4">
+        <span className="tabular text-2xl font-bold tracking-tight">{money}</span>
+        <span className="text-[13px] text-muted-foreground">{details.join(" · ")}</span>
+      </div>
+      <p className="px-1 text-[13px] text-muted-foreground">
+        It’s saved on this device and will sync once you’re online. To change it now, remove it and add it again.
+      </p>
+      <button type="button" onClick={() => setRemoving(true)} className={button.danger}>
+        <Trash2 className="size-4" aria-hidden />
+        Remove entry
+      </button>
+      <ConfirmDelete
+        local
+        open={removing}
+        onOpenChange={setRemoving}
+        title="Remove this entry?"
+        description="It hasn’t been synced yet, so this can’t be undone."
+        consequences={[`${[kind, ...details.slice(1, 2)].join(" · ")}, ${money}.`]}
+        confirmLabel="Remove entry"
+        onConfirm={async () => {
+          if (await discardEntry(edit.id)) toast.success("Entry removed");
+          else toast.info("It has just been synced. Open it again to delete it.");
+          setOpen(false);
+        }}
+      />
+    </div>
+  );
+}
+
 function QuickAddForm({ keypad }: { keypad: boolean }) {
   const { preset, setOpen } = useQuickAdd();
   const { contacts, categories, today } = useQuickAddOptions();
 
-  const edit = preset.edit;
-  const [kind, setKind] = useState<EntryKind>(edit?.kind ?? preset.kind ?? "expense");
-  const [amount, setAmount] = useState(edit ? String(edit.amount) : "");
+  const start = preset.edit;
+  // One that the server refused is still a new entry. It only starts with what was typed before.
+  const edit = start?.unsent ? undefined : start;
+  // Whoever or whatever it was for may be gone, which is a reason to be refused.
+  const still = (list: { id: string }[], id = "") => (list.some((x) => x.id === id) ? id : "");
+  const [kind, setKind] = useState<EntryKind>(start?.kind ?? preset.kind ?? "expense");
+  const [amount, setAmount] = useState(start ? String(start.amount) : "");
   // Starts empty, so a quick save can't file the entry under a category nobody chose.
-  const [categoryId, setCategoryId] = useState(edit?.categoryId ?? "");
+  const [categoryId, setCategoryId] = useState(() => still(categories, start?.categoryId));
   const [addingCategory, setAddingCategory] = useState(false);
-  const [contactId, setContactId] = useState(edit?.contactId ?? preset.contactId ?? "");
+  const [contactId, setContactId] = useState(() => still(contacts, start?.contactId ?? preset.contactId));
   const [addingContact, setAddingContact] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(edit?.paymentMethod ?? "cash");
-  const [date, setDate] = useState(edit?.date ?? today);
-  const [note, setNote] = useState(edit?.note ?? "");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(start?.paymentMethod ?? "cash");
+  const [date, setDate] = useState(start?.date ?? today);
+  const [note, setNote] = useState(start?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isOffline = useOffline();
   // One id per opened form, so sending the same entry again can't add it twice.
-  const [entryId] = useState(newId);
+  const [entryId] = useState(() => (start?.unsent ? start.id : newId()));
+  const offlineApp = useIsOfflineApp();
+  // A new entry can always be saved on the device. A change can't, and neither can a new person or category.
+  const blocked = useNeedsConnection() && Boolean(edit);
   // Offline, a save can finish long after the sheet was closed. It must not close a newer one.
   const mounted = useRef(false);
   useEffect(() => {
@@ -136,6 +201,21 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     });
   };
 
+  /** Through the outbox where the device may keep data, else straight to the server. */
+  const save = async (data: EntryInput): Promise<{ ok: true; waiting?: boolean } | { ok: false; error: string }> => {
+    if (edit) return submitEntry(data, { mode: "edit", id: edit.id });
+    if (usesOutbox()) {
+      try {
+        const result = await addEntry(entryId, data);
+        return result.status === "rejected" ? { ok: false, error: result.error } : { ok: true, waiting: result.status === "waiting" };
+      } catch (error) {
+        console.error("offline: could not save on this device", error);
+      }
+    }
+    if (offlineApp) return { ok: false, error: "This device couldn’t store the entry. Connect to save it." };
+    return submitEntry(data, { mode: "new", id: entryId });
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = entrySchema.safeParse(
@@ -151,13 +231,17 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     }
     const data = parsed.data;
     startTransition(async () => {
-      const result = await submitEntry(data, edit ? { mode: "edit", id: edit.id } : { mode: "new", id: entryId });
+      const result = await save(data);
       if (!result.ok) {
         setError(result.error);
         return;
       }
       const money = formatMoney(data.amount);
-      if (edit) {
+      if (result.waiting) {
+        // The figures on a page from the server don't have it, so go on in the offline app, which does.
+        if (!offlineApp && reopen(ON_DEVICE)) return;
+        toast.success(ON_DEVICE, { description: "It will sync when you’re online." });
+      } else if (edit) {
         toast.success("Changes saved", {
           description: data.kind === "expense" ? undefined : `${person?.name}: ${balanceLabel(after)}`,
         });
@@ -371,7 +455,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || blocked}
           className={kind === "gave" ? button.gave : kind === "got" ? button.got : button.primary}
         >
           {pending
@@ -379,7 +463,9 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
               ? "Waiting for connection…"
               : "Saving…"
             : edit
-              ? "Save changes"
+              ? blocked
+                ? "Changes need a connection"
+                : "Save changes"
               : saveLabel}
         </button>
 
@@ -388,7 +474,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              disabled={pending}
+              disabled={pending || blocked}
               className={cn(button.danger, "-mt-1")}
             >
               <Trash2 className="size-4" aria-hidden />

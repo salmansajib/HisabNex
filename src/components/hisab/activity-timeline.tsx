@@ -19,6 +19,7 @@ function describe(item: ActivityItem) {
       title: ledgerEntryTitle(entry, contact.name),
       details: entry.purchase ? [paymentMethodLabel.credit, entry.purchase.note] : [],
       amount: entry.amount,
+      waiting: entry.waiting,
     };
   }
   const { expense } = item;
@@ -30,6 +31,7 @@ function describe(item: ActivityItem) {
     title: expense.note ?? (category === "Other" ? "Other expense" : `Spent on ${category}`),
     details: [paymentMethodLabel[expense.payment_method], expense.note && category],
     amount: expense.amount,
+    waiting: expense.waiting,
   };
 }
 
@@ -41,7 +43,7 @@ export function ActivityTimeline({ items, today }: { items: ActivityItem[]; toda
   return (
     <ol className="-mx-2 flex flex-col">
       {items.map((item, i) => {
-        const { id, edit, icon: Icon, title, details, amount } = describe(item);
+        const { id, edit, icon: Icon, title, details, amount, waiting } = describe(item);
         return (
           <li key={id} className="relative">
             <EditEntryButton edit={edit} label={`Edit: ${title}, ${formatMoney(amount)}`} className={rowInCard}>
@@ -54,7 +56,7 @@ export function ActivityTimeline({ items, today }: { items: ActivityItem[]; toda
               >
                 <Icon className="size-4" strokeWidth={2.2} />
               </span>
-              <RowText title={title} detail={[formatShortDate(item.date, today), ...details].filter(Boolean).join(" · ")} />
+              <RowText waiting={waiting} title={title} detail={[formatShortDate(item.date, today), ...details].filter(Boolean).join(" · ")} />
               <RowAmount>{formatMoney(amount)}</RowAmount>
             </EditEntryButton>
             {/* From this icon to the next one. */}

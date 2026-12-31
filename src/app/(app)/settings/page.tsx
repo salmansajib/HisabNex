@@ -10,7 +10,8 @@ import { CategoryManager } from "@/components/hisab/category-manager";
 import { ContactManager } from "@/components/hisab/contact-manager";
 import { InstallCard } from "@/components/pwa/install-card";
 import { ThemePicker } from "@/components/shell/theme-picker";
-import { getCategories, getContactsWithBalances, getExpenses } from "@/lib/data";
+import { getSnapshot } from "@/lib/data";
+import { contactsWithBalances } from "@/lib/data/derive";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -23,7 +24,9 @@ export default function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const [categories, contacts, expenses] = await Promise.all([getCategories(), getContactsWithBalances(), getExpenses()]);
+  const snapshot = await getSnapshot();
+  const { categories, expenses } = snapshot;
+  const contacts = contactsWithBalances(snapshot);
   const usage = (id: string) => {
     const used = expenses.filter((e) => e.category_id === id);
     return { expenseCount: used.length, expenseTotal: used.reduce((s, e) => s + e.amount, 0) };
