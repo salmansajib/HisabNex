@@ -1,5 +1,5 @@
 /**
- * HisabNex service worker. `scripts/build-sw.mjs` turns it into `public/sw.js` after every build.
+ * HisabNex service worker. `scripts/build-sw.mjs` turns it into `public/sw.js` in every build.
  *
  * It stores the app's own code, fonts and two pages that are the same for everyone:
  * - /offline: the app itself, which reads the user's figures from this device (src/app/offline);
@@ -22,7 +22,11 @@ const APP_PAGE = /^\/(dashboard|ledger|expenses|settings|offline)?(\/|$)/;
 
 const serwist: Serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
-  precacheOptions: { cleanupOutdatedCaches: true },
+  precacheOptions: {
+    cleanupOutdatedCaches: true,
+    // Vercel can add ?dpl=<deployment> to the address of every script and style.
+    ignoreURLParametersMatching: [/^dpl$/],
+  },
   clientsClaim: true,
   runtimeCaching: [
     {

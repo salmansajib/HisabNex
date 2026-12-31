@@ -143,7 +143,7 @@ This link always opens the Site URL. To test on localhost, keep the default temp
 
 **How it works**
 
-- The service worker (`src/sw/sw.ts`) stores the app's code and one empty page, `/offline`. `scripts/build-sw.mjs` turns it into `public/sw.js` after every build, so don't edit or commit that file. It never stores a page or reply with someone's data.
+- The service worker (`src/sw/sw.ts`) stores the app's code and one empty page, `/offline`. `scripts/build-sw.mjs` turns it into `public/sw.js` during every build (`runAfterProductionCompile` in `next.config.ts`), so don't edit or commit that file. It never stores a page or reply with someone's data.
 - The figures are in IndexedDB (`src/lib/offline/`): a copy of the user's rows, and an outbox with entries that aren't sent yet. `/offline` draws the normal screens from them.
 - A new entry goes to the outbox first, then to `/api/offline/entries`. The database keeps a receipt for each one (`sync_entry()`), so sending it twice adds it once and never undoes a later edit or delete.
 - Everything syncs when the app opens, when you come back to it, when the connection returns, and after each save. iPhones have no background sync, so nothing is sent while the app is closed.
@@ -168,7 +168,7 @@ This link always opens the Site URL. To test on localhost, keep the default temp
 | Command         | What it does |
 |-----------------|--------------|
 | `npm run dev`   | Start the dev server |
-| `npm run build` | Build for production, then build the service worker |
+| `npm run build` | Build for production, with the service worker |
 | `npm start`     | Run the production build |
 | `npm run lint`  | Run ESLint |
 | `npm test`      | Run the unit tests (offline storage, sync and balances) |
@@ -196,7 +196,7 @@ src/
 ├─ sw/sw.ts            # service worker source
 ├─ types/database.ts   # database types
 └─ proxy.ts            # session refresh and route guard (Next 16's middleware)
-scripts/build-sw.mjs   # makes public/sw.js after a build
+scripts/build-sw.mjs   # makes public/sw.js during a build
 supabase/migrations/   # SQL schema
 docs/PROJECT.md        # full project document
 ```

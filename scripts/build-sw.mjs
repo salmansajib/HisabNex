@@ -1,14 +1,16 @@
 /**
- * Builds public/sw.js from src/sw/sw.ts. Runs after `next build`, because the service worker
- * holds the list of every file that build made.
+ * Builds public/sw.js from src/sw/sw.ts. `next.config.ts` runs it as part of `next build`, once
+ * the code is compiled, because the service worker holds the list of every file that made.
  */
 import { injectManifest } from "@serwist/build";
 import { build } from "esbuild";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const buildId = (await readFile(".next/BUILD_ID", "utf8")).trim();
+// The pages aren't made yet, so nothing says if they changed. Every build counts as a change.
+const revision = randomUUID();
 const temp = await mkdtemp(path.join(tmpdir(), "hisabnex-sw-"));
 
 try {
@@ -32,8 +34,8 @@ try {
     // The names already change with the content.
     dontCacheBustURLsMatching: /./,
     additionalPrecacheEntries: [
-      { url: "/offline", revision: buildId },
-      { url: "/offline.html", revision: buildId },
+      { url: "/offline", revision },
+      { url: "/offline.html", revision },
     ],
   });
   if (warnings.length > 0) throw new Error(warnings.join("\n"));
