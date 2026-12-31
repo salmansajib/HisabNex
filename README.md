@@ -133,42 +133,75 @@ This link always opens the Site URL. To test on localhost, keep the default temp
 
 ## Installed app and offline
 
-- `public/sw.js` only shows `public/offline.html` when a page can't load. It never stores pages or balances on the device. It runs in production builds only: use `npm run build`, then `npm start`.
-- Installing needs HTTPS (or localhost).
-- If the connection drops while the app is open, page changes and saves wait and are sent again on reconnect (`experimental.useOffline` in `next.config.ts`). A waiting save is lost if the app is closed.
-- A save can reach the server twice this way, so each new entry carries its own id and a repeat updates the same row. For credit purchases this needs `0002_idempotent_credit_purchase.sql`: **run it before deploying**, or saving a credit purchase fails.
+**Run `0002_idempotent_credit_purchase.sql` and `0004_offline_entries.sql` before deploying.** Without them, saving a credit purchase or syncing a new entry fails.
+
+| Without a connection | |
+|---|---|
+| Home, Ledger, contact pages, Expenses | Open with the figures from the last sync |
+| New expense, credit purchase, gave, got | Saved on the device and sent later, even if the app was closed |
+| Edit, delete, new people and categories, Settings, signing in or out | Need a connection |
+
+**How it works**
+
+- The service worker (`src/sw/sw.ts`) stores the app's code and one empty page, `/offline`. `scripts/build-sw.mjs` turns it into `public/sw.js` after every build, so don't edit or commit that file. It never stores a page or reply with someone's data.
+- The figures are in IndexedDB (`src/lib/offline/`): a copy of the user's rows, and an outbox with entries that aren't sent yet. `/offline` draws the normal screens from them.
+- A new entry goes to the outbox first, then to `/api/offline/entries`. The database keeps a receipt for each one (`sync_entry()`), so sending it twice adds it once and never undoes a later edit or delete.
+- Everything syncs when the app opens, when you come back to it, when the connection returns, and after each save. iPhones have no background sync, so nothing is sent while the app is closed.
+- An entry the server refuses, for example because the person was deleted, stays on the device until you fix or remove it.
+
+**What stays on the device**
+
+- Only devices with **Keep me signed in** store figures. Others store nothing.
+- The copy is hidden after 7 days without a sync. Signing out erases it, together with the outbox, and warns first if an entry would be lost.
+- When a session ends by itself, the copy is erased on the sign-in page. Entries that weren't sent wait for the same user to sign in again.
+- The copy isn't encrypted. The device's own lock protects it.
+
+**Good to know**
+
+- The service worker runs in production builds only: use `npm run build`, then `npm start`. It needs HTTPS or localhost, and so does installing the app.
+- A new version takes over once every window of the app is closed.
+- On an iPhone, add the app to the home screen. Safari can clear a website's data after 7 days without a visit.
+- To change what the copy holds, change `Snapshot` in `src/lib/data/derive.ts` and raise `FORMAT` in `src/lib/offline/db.ts`. A new table needs the "live session" policy too.
 
 ## Scripts
 
 | Command         | What it does |
 |-----------------|--------------|
 | `npm run dev`   | Start the dev server |
-| `npm run build` | Build for production |
+| `npm run build` | Build for production, then build the service worker |
 | `npm start`     | Run the production build |
 | `npm run lint`  | Run ESLint |
+| `npm test`      | Run the unit tests (offline storage, sync and balances) |
 
 ## Project structure
 
 ```
 src/
 ├─ app/(app)/          # dashboard, ledger, ledger/[contactId], expenses, settings
+├─ app/offline/        # the app without a connection, drawn from the device
+├─ app/api/offline/    # sends the copy, receives entries
 ├─ components/
 │  ├─ ui/              # shadcn components
 │  ├─ hisab/           # ledger and expense views and managers
+│  ├─ screens/         # page bodies shared by the live pages and /offline
+│  ├─ offline/         # sync, status banner
 │  ├─ quick-add/       # quick-add sheet (dialog on desktop, drawer on mobile)
 │  ├─ shell/           # dock, account slot, theme picker
 │  └─ motion/          # Sliding selection, count-up, GSAP setup
 ├─ lib/
-│  ├─ data/            # data layer (dummy data now, Supabase later)
+│  ├─ data/            # data layer: index.ts reads, derive.ts does the sums
+│  ├─ offline/         # the device's copy and outbox (IndexedDB)
 │  ├─ supabase/        # server client, session cookies, proxy helper
 │  └─ validations/     # zod schemas
+├─ sw/sw.ts            # service worker source
 ├─ types/database.ts   # database types
 └─ proxy.ts            # session refresh and route guard (Next 16's middleware)
+scripts/build-sw.mjs   # makes public/sw.js after a build
 supabase/migrations/   # SQL schema
 docs/PROJECT.md        # full project document
 ```
 
-Screens only read data through `src/lib/data/`. That means Supabase can replace the dummy data later without changing any UI code.
+Pages read data through `src/lib/data/` and hand it to the screens in `src/components/screens/`. Balances and totals are worked out in `derive.ts`, so they are the same online and offline.
 
 ## Documentation
 

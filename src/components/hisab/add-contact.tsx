@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { addContact, editContact } from "@/lib/data/actions";
+import { useNeedsConnection } from "@/components/offline/connection";
 import { button, chipNew, field, fieldInput, iconButton } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { contactSchema } from "@/lib/validations/contact";
@@ -68,8 +69,10 @@ export function AddContactForm({
   const [note, setNote] = useState(contact?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const blocked = useNeedsConnection();
 
   const save = () => {
+    if (blocked) return;
     const parsed = contactSchema.safeParse({ name, phone, note });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the form");
@@ -131,10 +134,10 @@ export function AddContactForm({
         <button
           type="button"
           onClick={save}
-          disabled={pending}
+          disabled={pending || blocked}
           className={button.primary}
         >
-          {contact ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add contact"}
+          {blocked ? "Needs a connection" : contact ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add contact"}
         </button>
       </div>
     </div>

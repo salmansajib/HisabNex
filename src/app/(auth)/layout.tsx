@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { OfflineBanner } from "@/components/pwa/offline-banner";
 
 /** Centered glass card on the app backdrop, for sign-in. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
@@ -14,6 +15,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<div className="h-72 animate-pulse rounded-lg bg-sunken" />}>{children}</Suspense>
         </div>
       </main>
+      <OfflineBanner />
     </>
   );
 }

@@ -19,6 +19,8 @@
 
 # production
 /build
+# made from src/sw/sw.ts by `npm run build`
+/public/sw.js
 
 # misc
 .DS_Store

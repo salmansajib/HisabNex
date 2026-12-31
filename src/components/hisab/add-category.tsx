@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CategoryIcon } from "@/components/hisab/bits";
 import { CATEGORY_ICONS, suggestIcon } from "@/lib/category-icons";
 import { addCategory, editCategory } from "@/lib/data/actions";
+import { useNeedsConnection } from "@/components/offline/connection";
 import { button, chipNew, field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { themed } from "@/lib/colors";
@@ -62,8 +63,10 @@ export function AddCategoryForm({
   const icon = pickedIcon === undefined ? suggestIcon(name) : pickedIcon;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const blocked = useNeedsConnection();
 
   const save = () => {
+    if (blocked) return;
     const parsed = categorySchema.safeParse({ name, color, icon });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the form");
@@ -175,10 +178,10 @@ export function AddCategoryForm({
           <button
             type="button"
             onClick={save}
-            disabled={pending}
+            disabled={pending || blocked}
             className={button.primary}
           >
-            {category ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add category"}
+            {blocked ? "Needs a connection" : category ? (pending ? "Saving…" : "Save") : pending ? "Adding…" : "Add category"}
           </button>
         </div>
       </div>

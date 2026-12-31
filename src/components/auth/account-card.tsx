@@ -2,7 +2,7 @@ import { LogOut, MonitorSmartphone } from "lucide-react";
 
 import { AccountMenu } from "@/components/auth/account-menu";
 import { ChangePassword } from "@/components/auth/change-password";
-import { signOut, signOutEverywhere } from "@/lib/auth/actions";
+import { SignOutButton } from "@/components/auth/sign-out";
 import { getCurrentUser } from "@/lib/auth/user";
 import { button } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -42,25 +42,16 @@ export async function AccountCard({ compact = false }: { compact?: boolean }) {
           <span className="truncate text-sm font-semibold">{label}</span>
           {user.name && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
         </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            aria-label="Sign out"
-            title="Sign out"
-            className={button.plain}
-          >
-            <LogOut className="size-4" aria-hidden />
-            Sign out
-          </button>
-        </form>
+        <SignOutButton className={button.plain}>
+          <LogOut className="size-4" aria-hidden />
+          Sign out
+        </SignOutButton>
       </div>
       <ChangePassword email={user.email} />
-      <form action={signOutEverywhere} className="flex flex-col">
-        <button type="submit" className={button.quiet}>
-          <MonitorSmartphone className="size-4" aria-hidden />
-          Sign out everywhere
-        </button>
-      </form>
+      <SignOutButton everywhere className={button.quiet}>
+        <MonitorSmartphone className="size-4" aria-hidden />
+        Sign out everywhere
+      </SignOutButton>
     </div>
   );
 }

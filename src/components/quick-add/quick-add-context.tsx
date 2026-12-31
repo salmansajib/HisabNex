@@ -17,8 +17,8 @@ export type QuickAddOptions = {
 };
 
 type QuickAddState = {
-  /** Streams in from the server; read it with `useQuickAddOptions()` behind <Suspense>. */
-  options: Promise<QuickAddOptions>;
+  /** Streams in from the server, or is already here offline. Read it with `useQuickAddOptions()` behind <Suspense>. */
+  options: Promise<QuickAddOptions> | QuickAddOptions;
   isOpen: boolean;
   preset: QuickAddPreset;
   open: (preset?: QuickAddPreset) => void;
@@ -31,7 +31,7 @@ export function QuickAddProvider({
   children,
   options,
 }: {
-  options: Promise<QuickAddOptions>;
+  options: Promise<QuickAddOptions> | QuickAddOptions;
   children: React.ReactNode;
 }) {
   const [isOpen, setOpen] = useState(false);
@@ -55,5 +55,6 @@ export function useQuickAdd() {
 
 /** Contacts, categories and today for the form. Suspends until they arrive. */
 export function useQuickAddOptions() {
-  return use(useQuickAdd().options);
+  const { options } = useQuickAdd();
+  return "then" in options ? use(options) : options;
 }
