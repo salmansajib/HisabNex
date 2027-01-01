@@ -3,7 +3,7 @@
 import { format, parseISO } from "date-fns";
 import { Delete, PencilLine, Trash2 } from "lucide-react";
 import { useOffline } from "next/offline";
-import { Suspense, useEffect, useRef, useState, useTransition } from "react";
+import { Suspense, useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { button, field, fieldInput } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ import { addEntry, discardEntry, usesOutbox } from "@/lib/offline/sync";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { balanceLabel, formatDayLabel, formatMoney, ledgerEntryLabel } from "@/lib/format";
 import { newId } from "@/lib/new-id";
-import { entrySchema, type EntryInput } from "@/lib/validations/entry";
+import { entryErrors, entrySchema, type EntryInput } from "@/lib/validations/entry";
 import type { PaymentMethod } from "@/types/database";
 import { DateField, KindTabs, PaidWithField, TilePicker } from "./entry-fields";
 import { useQuickAdd, useQuickAddOptions, type EntryKind } from "./quick-add-context";
@@ -171,7 +171,11 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(start?.paymentMethod ?? "cash");
   const [date, setDate] = useState(start?.date ?? today);
   const [note, setNote] = useState(start?.note ?? "");
+  // Why a save failed. Problems with one field show next to that field instead.
   const [error, setError] = useState<string | null>(null);
+  // Nothing is marked until Save is pressed. After that, each message goes as its field is fixed.
+  const [checked, setChecked] = useState(false);
+  const amountErrorId = useId();
   const [pending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isOffline = useOffline();
@@ -216,17 +220,31 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     return submitEntry(data, { mode: "new", id: entryId });
   };
 
-  const submit = (e: React.FormEvent) => {
+  // An empty amount would count as 0, and get the message for 0.
+  const typed = { amount: amount || undefined, date, note };
+  const parsed = entrySchema.safeParse(
+    kind === "expense"
+      ? { kind, ...typed, categoryId, paymentMethod }
+      : kind === "credit"
+        ? { kind, ...typed, contactId, categoryId }
+        : { kind, ...typed, contactId },
+  );
+  const errors = checked ? entryErrors(parsed.error) : {};
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const parsed = entrySchema.safeParse(
-      kind === "expense"
-        ? { kind, amount, categoryId, paymentMethod, date, note }
-        : kind === "credit"
-          ? { kind, amount, contactId, categoryId, date, note }
-          : { kind, amount, contactId, date, note },
-    );
+    setError(null);
+    setChecked(!parsed.success);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the form");
+      const [name, message] = Object.entries(entryErrors(parsed.error))[0] ?? [];
+      const first = e.currentTarget.querySelector<HTMLElement>(`[data-field="${name}"]`);
+      if (!first) {
+        setError(message ?? "Check the form");
+        return;
+      }
+      // The phone's amount has no input to focus, so it is only scrolled to.
+      (first.querySelector("button") ?? first).focus({ preventScroll: true });
+      first.scrollIntoView({ block: "nearest" });
       return;
     }
     const data = parsed.data;
@@ -307,7 +325,9 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     <AddCategoryForm usedColors={categories.map((c) => c.color)} onAdded={(c) => pickCategory(c.id)} onCancel={() => setAddingCategory(false)} />
   ) : (
     <TilePicker
+      name="categoryId"
       legend="Category"
+      error={errors.categoryId}
       items={categories.map((c) => ({ id: c.id, label: c.name, visual: <CategoryIcon name={c.name} icon={c.icon} className="size-5" /> }))}
       value={categoryId}
       onChange={pickCategory}
@@ -322,7 +342,9 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
       <AddContactForm onAdded={(c) => pickContact(c.id)} onCancel={() => setAddingContact(false)} />
     ) : (
       <TilePicker
+        name="contactId"
         legend={legend}
+        error={errors.contactId}
         items={contacts.map((c) => ({ id: c.id, label: c.name, visual: <ContactAvatar id={c.id} name={c.name} className="size-7 text-[11px] text-foreground" /> }))}
         value={contactId}
         onChange={pickContact}
@@ -340,7 +362,9 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
     got: `Save${money || " money"} received`,
   }[kind];
   const amountText = cn("tabular leading-[1.05] font-medium tracking-[-0.045em]", amount.length > 8 ? "text-4xl" : keypad ? "text-5xl" : "text-[56px]");
-  const taka = <span className="mr-[0.14em] -translate-y-[0.62em] text-[0.46em] leading-none text-muted-foreground">৳</span>;
+  const taka = (
+    <span className={cn("mr-[0.14em] -translate-y-[0.62em] text-[0.46em] leading-none", errors.amount ? "text-give" : "text-muted-foreground")}>৳</span>
+  );
 
   return (
     <form onSubmit={submit} className={cn("flex min-w-0 flex-col", keypad ? "gap-3" : "gap-4")} noValidate>
@@ -353,40 +377,54 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
             setAddingCategory(false);
             setAddingContact(false);
             setError(null);
+            setChecked(false);
           }}
           className="border-b"
         />
       )}
 
-      {keypad ? (
-        <div className={cn("flex items-baseline justify-center", amountText)} aria-live="polite">
-          <span className="sr-only">Amount</span>
-          {taka}
-          <span className={cn("min-w-0 truncate", !amount && "text-muted-foreground/60")}>{amount || "0"}</span>
-        </div>
-      ) : (
-        <label className={cn("flex cursor-text items-baseline justify-center", amountText)}>
-          <span className="sr-only">Amount</span>
-          {taka}
-          {/* The hidden copy makes the field exactly as wide as the digits, so they stay centered. */}
-          <span className="relative min-w-0 overflow-hidden pr-[0.08em]">
-            <span aria-hidden className="invisible">{amount || "0"}</span>
-            <input
-              autoFocus
-              inputMode="decimal"
-              value={amount}
-              placeholder="0"
-              onChange={(e) => {
-                // One point and two decimals, as on the phone's number pad. Anything after that is left out.
-                const [valid] = e.target.value.replace(/[^\d.]/g, "").match(/^\d{0,12}(\.\d{0,2})?/) ?? [""];
-                setError(null);
-                setAmount(valid);
-              }}
-              className="absolute inset-0 w-full bg-transparent tracking-[inherit] outline-none placeholder:text-muted-foreground/60"
-            />
-          </span>
-        </label>
-      )}
+      <div className="flex min-w-0 flex-col gap-1">
+        {keypad ? (
+          <div data-field="amount" className={cn("flex items-baseline justify-center", amountText)} aria-live="polite">
+            <span className="sr-only">Amount</span>
+            {taka}
+            <span className={cn("min-w-0 truncate", errors.amount ? "text-give" : !amount && "text-muted-foreground/60")}>{amount || "0"}</span>
+          </div>
+        ) : (
+          <label className={cn("flex cursor-text items-baseline justify-center", amountText)}>
+            <span className="sr-only">Amount</span>
+            {taka}
+            {/* The hidden copy makes the field exactly as wide as the digits, so they stay centered. */}
+            <span className="relative min-w-0 overflow-hidden pr-[0.08em]">
+              <span aria-hidden className="invisible">{amount || "0"}</span>
+              <input
+                autoFocus
+                data-field="amount"
+                aria-invalid={errors.amount ? true : undefined}
+                aria-describedby={errors.amount ? amountErrorId : undefined}
+                inputMode="decimal"
+                value={amount}
+                placeholder="0"
+                onChange={(e) => {
+                  // One point and two decimals, as on the phone's number pad. Anything after that is left out.
+                  const [valid] = e.target.value.replace(/[^\d.]/g, "").match(/^\d{0,12}(\.\d{0,2})?/) ?? [""];
+                  setError(null);
+                  setAmount(valid);
+                }}
+                className={cn(
+                  "absolute inset-0 w-full bg-transparent tracking-[inherit] outline-none",
+                  errors.amount ? "text-give placeholder:text-give" : "placeholder:text-muted-foreground/60",
+                )}
+              />
+            </span>
+          </label>
+        )}
+        {errors.amount && (
+          <p id={amountErrorId} role="alert" className="text-center text-xs font-semibold text-give">
+            {errors.amount}
+          </p>
+        )}
+      </div>
 
       {kind === "expense" ? (
         <div key="expense" className={swapped}>

@@ -73,7 +73,9 @@ const VISUAL = "flex h-7 items-center";
  * Past `limit` the rest wait behind "More"; the chosen one always shows.
  */
 export function TilePicker({
+  name,
   legend,
+  error,
   items,
   value,
   onChange,
@@ -81,7 +83,11 @@ export function TilePicker({
   swipe,
   limit,
 }: {
+  /** The field's name in the schema, so the form can go to it when it has a problem. */
+  name: string;
   legend: string;
+  /** Shown beside the legend, where it moves nothing and stays in view on a phone. */
+  error?: string;
   items: Tile[];
   value: string;
   onChange: (id: string) => void;
@@ -103,8 +109,18 @@ export function TilePicker({
   const quiet = "text-muted-foreground hover:bg-foreground/5 hover:text-foreground";
 
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-1 text-xs font-semibold text-muted-foreground">{legend}</legend>
+    <fieldset data-field={name} className="min-w-0">
+      <legend className="mb-1 text-xs font-semibold text-muted-foreground">
+        {legend}
+        {error && (
+          <>
+            <span aria-hidden> · </span>
+            <span role="alert" className="text-give">
+              {error}
+            </span>
+          </>
+        )}
+      </legend>
       <div
         className={cn(
           "grid gap-x-1 gap-y-0.5",
