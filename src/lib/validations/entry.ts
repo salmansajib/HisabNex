@@ -38,6 +38,13 @@ export const creditPurchaseSchema = z.object({
 export const entrySchema = z.discriminatedUnion("kind", [expenseSchema, ledgerEntrySchema, creditPurchaseSchema]);
 export type EntryInput = z.infer<typeof entrySchema>;
 
+/** The first problem with each field, keyed by its name, in the order the form shows them. */
+export function entryErrors(error: z.ZodError | undefined): Partial<Record<string, string>> {
+  const errors: Partial<Record<string, string>> = {};
+  for (const issue of error?.issues ?? []) errors[String(issue.path[0])] ??= issue.message;
+  return errors;
+}
+
 /**
  * Which row to write. `edit` changes an existing entry. `new` adds one under an id the
  * form picked, so if the reply is lost and the save is sent again, it can't be added twice.
