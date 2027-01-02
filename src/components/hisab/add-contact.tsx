@@ -46,7 +46,7 @@ export type EditableContact = NewContact & { phone: string | null; note: string 
 /**
  * Form for a new shop or person, or for editing one when `contact` is given.
  * A <div>, not a <form>, so it can sit inside the quick-add form; Enter still
- * saves. `bare` drops the glass box when it already sits in a sheet of its own.
+ * saves. `bare` drops the panel when it already sits in a sheet of its own.
  */
 export function AddContactForm({
   contact,
@@ -104,7 +104,7 @@ export function AddContactForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-3", !bare && "glass rounded-lg p-4")} role="group" data-keyboard-group aria-label={contact ? `Edit ${contact.name}` : "New shop or person"}>
+    <div className={cn("flex flex-col gap-3", !bare && "panel rounded-lg p-4")} role="group" data-keyboard-group aria-label={contact ? `Edit ${contact.name}` : "New shop or person"}>
       <label className={field}>
         <Store className="size-[18px] shrink-0" aria-hidden />
         <span className="sr-only">Name</span>
@@ -176,7 +176,7 @@ export function ContactSheet({
     </Dialog>
   ) : (
     <Drawer open={open} onOpenChange={onOpenChange} autoFocus>
-      <DrawerContent className="glass-sheet border-x-0 border-b-0">
+      <DrawerContent className="glass-sheet">
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-1">
             <DrawerTitle className="text-lg font-bold">{title}</DrawerTitle>

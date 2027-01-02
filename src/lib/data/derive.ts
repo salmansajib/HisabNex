@@ -3,8 +3,6 @@
  * Plain functions with no server or browser code, so a page from the server and the
  * offline app on the device always come to the same figures.
  */
-import { format, parseISO, subDays } from "date-fns";
-
 import type { Database } from "@/types/database";
 
 type Tables = Database["public"]["Tables"];
@@ -124,19 +122,6 @@ export function contactsWithBalances(s: Snapshot): ContactWithBalance[] {
     );
 }
 
-/** Each contact's balance at the end of each of the last `days` days, today last. */
-function dailyBalances(s: Snapshot, today: string, days: number): Record<string, number[]> {
-  const dates = Array.from({ length: days }, (_, i) => format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"));
-  return Object.fromEntries(
-    s.contacts.map((c) => {
-      const entries = s.ledgerEntries.filter((e) => e.contact_id === c.id);
-      const balanceOn = (date: string) => entries.reduce((sum, e) => (e.entry_date <= date ? sum + signed(e) : sum), 0);
-      // To the paisa, so a rounding error in the sum can't show up as a balance.
-      return [c.id, dates.map((date) => Math.round(balanceOn(date) * 100) / 100)];
-    }),
-  );
-}
-
 /** Everything owed to you and everything you owe. */
 export function ledgerTotals(s: Snapshot) {
   const list = contactsWithBalances(s);
@@ -148,21 +133,6 @@ export function ledgerTotals(s: Snapshot) {
     payable: -payable.reduce((s, c) => s + c.balance, 0),
     payableCount: payable.length,
   };
-}
-
-export type NetDay = { /** "YYYY-MM-DD" */ date: string; net: number };
-
-/**
- * What everyone owes you minus what you owe, at the end of each of the last `days` days, today last.
- * Today is the current total, so it always matches `ledgerTotals`, even with entries dated ahead.
- */
-export function netHistory(s: Snapshot, today: string, days: number): NetDay[] {
-  const [daily, contacts] = [dailyBalances(s, today, days), contactsWithBalances(s)];
-  const paisa = (n: number) => Math.round(n * 100) / 100;
-  return Array.from({ length: days }, (_, i) => ({
-    date: format(subDays(parseISO(today), days - 1 - i), "yyyy-MM-dd"),
-    net: paisa(contacts.reduce((sum, c) => sum + (i === days - 1 ? c.balance : daily[c.id][i]), 0)),
-  }));
 }
 
 /** Newest first, each row carrying the balance right after it. */

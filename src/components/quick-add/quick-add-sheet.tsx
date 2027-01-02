@@ -86,7 +86,7 @@ export function QuickAddSheet() {
   // autoFocus: vaul otherwise leaves focus on the dock's + button, which it then aria-hides.
   return (
     <Drawer open={isOpen} onOpenChange={setOpen} autoFocus>
-      <DrawerContent className="glass-sheet border-x-0 border-b-0">
+      <DrawerContent className="glass-sheet">
         <DrawerTitle className={preset.edit ? "px-4 pt-3 text-lg font-bold" : "sr-only"}>{title}</DrawerTitle>
         <DrawerDescription className="sr-only">{description}</DrawerDescription>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -379,7 +379,6 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
             setError(null);
             setChecked(false);
           }}
-          className="border-b"
         />
       )}
 
@@ -477,7 +476,7 @@ function QuickAddForm({ keypad }: { keypad: boolean }) {
                 type="button"
                 onClick={() => press(k)}
                 aria-label={k === "back" ? "Delete digit" : undefined}
-                className="glass flex h-11 items-center justify-center rounded-full text-xl font-semibold transition-transform active:scale-95"
+                className="flex h-11 items-center justify-center rounded-full bg-sunken text-xl font-semibold transition-transform active:scale-95"
               >
                 {k === "back" ? <Delete className="size-5" aria-hidden /> : k}
               </button>

@@ -84,7 +84,7 @@ export function AddCategoryForm({
   };
 
   return (
-    <div className="glass flex flex-col gap-3 rounded-lg p-4" role="group" data-keyboard-group aria-label={category ? `Edit ${category.name}` : "New category"}>
+    <div className="panel flex flex-col gap-3 rounded-lg p-4" role="group" data-keyboard-group aria-label={category ? `Edit ${category.name}` : "New category"}>
       <label className={field}>
         <span className="flex shrink-0" style={{ color: themed(color) }}>
           {icon || name.trim() ? <CategoryIcon name={name} icon={icon} /> : <span aria-hidden className="mx-1 size-2.5 rounded-full bg-current" />}

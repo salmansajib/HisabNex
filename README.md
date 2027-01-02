@@ -13,8 +13,8 @@ HisabNex keeps track of who owes you money, whom you owe, and where your money g
 - **Contact statements:** a full history for each contact with a running balance.
 - **Expenses:** track daily spending by category and payment method (cash, card, mobile wallet, bank, or on credit), with monthly totals and charts.
 - **Dashboard:** summary cards, recent activity, and quick-add buttons.
-- **Color themes:** four dark ones, Nightfall (emerald, the default), Golden Hour (gold), Blue Hour (electric blue) and Starlight (white on true black); Twilight, a dark frosted glass theme with lilac and three backgrounds, Moonlight (blue-black), Velvet (plum) and Graphite (charcoal); and three light ones, First Light (a gold sunrise over cream), Clear Sky (deep blue at the top) and Silver Lining (brushed silver with black and emerald); and Afterglow, a light frosted glass theme with three backgrounds, Horizon (lilac and peach), Porcelain (periwinkle blue) and Nectar (peach). Choose Light, Dark or Auto first; Auto follows the device, with a favorite theme for each. Built mobile-first (one floating dock for navigation on every screen), with subtle motion that respects `prefers-reduced-motion`.
-- **Installable (PWA):** add it to a phone's home screen from **Settings → Install app**. Long-press the icon to add an entry straight away.
+- **Color themes:** four dark ones, Nightfall (emerald, the default), Golden Hour (gold), Blue Hour (electric blue) and Starlight (white on true black); Twilight, a dark frosted glass theme with lilac and three backgrounds, Moonlight (blue-black), Velvet (plum) and Graphite (charcoal); four light ones, Clear Sky (deep blue at the top), Silver Lining (brushed silver with black and emerald), Monsoon (deep green at the top) and Daybreak (black and white with a blue horizon); and Afterglow, a light frosted glass theme with three backgrounds, Horizon (lilac and peach), Porcelain (periwinkle blue) and Nectar (peach). Choose Light, Dark or Auto first; Auto follows the device, with a favorite theme for each. Built mobile-first (one floating dock for navigation on every screen), with subtle motion that respects `prefers-reduced-motion`.
+- **Installable (PWA):** tap **Settings → Install HisabNex** on a phone or computer. Chrome, Edge and Samsung Internet open their install dialog; other browsers, such as Safari, get the steps to do it by hand. Long-press the icon to add an entry straight away.
 - **BDT by default:** amounts are shown as ৳ with South Asian digit grouping (৳1,00,000).
 
 ## Tech stack
@@ -159,6 +159,7 @@ This link always opens the Site URL. To test on localhost, keep the default temp
 **Good to know**
 
 - The service worker runs in production builds only: use `npm run build`, then `npm start`. It needs HTTPS or localhost, and so does installing the app.
+- Browsers offer their install dialog only when they want to: not when the app is already installed, and often not right after someone said no. The button then shows the steps in `src/lib/install-help.ts`.
 - A new version takes over once every window of the app is closed.
 - On an iPhone, add the app to the home screen. Safari can clear a website's data after 7 days without a visit.
 - To change what the copy holds, change `Snapshot` in `src/lib/data/derive.ts` and raise `FORMAT` in `src/lib/offline/db.ts`. A new table needs the "live session" policy too.

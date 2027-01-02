@@ -27,12 +27,12 @@ function page(saved: Saved, deviceDark: boolean) {
 
 describe("the theme choice", () => {
   it("starts on Nightfall, in dark", () => {
-    expect(read({})).toEqual({ mode: "dark", light: "first-light", dark: "nightfall" });
+    expect(read({})).toEqual({ mode: "dark", light: "clear-sky", dark: "nightfall" });
   });
 
   it("keeps a theme saved before there were favorites", () => {
     expect(read({ theme: "porcelain" })).toEqual({ mode: "light", light: "porcelain", dark: "nightfall" });
-    expect(read({ theme: "velvet" })).toEqual({ mode: "dark", light: "first-light", dark: "velvet" });
+    expect(read({ theme: "velvet" })).toEqual({ mode: "dark", light: "clear-sky", dark: "velvet" });
   });
 
   it("remembers the other tone's favorite", () => {
@@ -41,7 +41,7 @@ describe("the theme choice", () => {
 
   it("ignores favorites that no longer exist or have the wrong tone", () => {
     const choice = read({ theme: "gone", "theme-auto": "on", "theme-light": "velvet", "theme-dark": "gone" });
-    expect(choice).toEqual({ mode: "auto", light: "first-light", dark: "nightfall" });
+    expect(choice).toEqual({ mode: "auto", light: "clear-sky", dark: "nightfall" });
   });
 
   it("follows the device only in Auto", () => {
@@ -71,6 +71,13 @@ describe("the script that applies the theme before the first paint", () => {
     expect(now()).toMatchObject({ theme: "velvet", dark: true });
     turn(false);
     expect(now()).toEqual({ theme: "nectar", dark: false, bar: "#fee9dd" });
+  });
+
+  it("agrees with the picker in Auto when a favorite is gone", () => {
+    const saved = { theme: "gone", "theme-auto": "on", "theme-light": "gone", "theme-dark": "gone" };
+    for (const deviceDark of [true, false]) {
+      expect(page(saved, deviceDark).now().theme).toBe(themeOf(read(saved), deviceDark));
+    }
   });
 });
 

@@ -26,13 +26,10 @@ const themesFor = (tone: Tone, family: string) => ({
 const TONES = { light: themesFor("light", "Afterglow"), dark: themesFor("dark", "Twilight") };
 
 /** The strong color at the top of a light page, scaled down to a preview. */
-const PREVIEW = { "--sky": "2.25rem" } as CSSProperties;
+const PREVIEW = { "--sky": "2.25rem", "--fade": "2.5rem", "--orbit": "20rem" } as CSSProperties;
 
-const choiceStyle = (selected: boolean) =>
-  cn(
-    "cursor-pointer border transition active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
-    selected ? "border-primary ring-1 ring-primary" : "hover:bg-sunken",
-  );
+const CHOICE =
+  "cursor-pointer transition active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary";
 
 /** Light, dark or auto first, then only the themes that fit. Auto has a favorite for each. */
 export function ThemePicker() {
@@ -75,7 +72,7 @@ function ToneThemes({ tone, title, current }: { tone: Tone; title?: string; curr
         ))}
       </ThemeCard>
       {open && <Backgrounds family={family} themes={backgrounds} current={current} />}
-      <div className={cn("grid grid-cols-2 gap-2", single.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
+      <div className={cn("grid grid-cols-2 gap-2", single.length > 2 && "sm:grid-cols-4")}>
         {single.map((t) => (
           <ThemeCard key={t.id} name={name} label={t.name} selected={t.id === current} onSelect={() => setTheme(t.id)}>
             <Preview id={t.id} />
@@ -108,9 +105,9 @@ function ThemeCard({
   children: ReactNode;
 }) {
   return (
-    <label className={cn("relative flex min-w-0 flex-col gap-2 rounded-lg p-2", choiceStyle(selected))}>
+    <label className={cn("relative flex min-w-0 flex-col gap-2 rounded-lg p-2", CHOICE, selected ? "bg-sunken" : "hover:bg-sunken/50")}>
       <input type="radio" name={name} checked={selected} onChange={onSelect} className="sr-only" />
-      <span aria-hidden className="flex overflow-hidden rounded-md border">
+      <span aria-hidden className="flex overflow-hidden rounded-md">
         {children}
       </span>
       <span className="flex h-5 items-center justify-between gap-1 px-0.5 text-[13px] font-semibold">
@@ -147,13 +144,13 @@ function Backgrounds({ family, themes, current }: { family: string; themes: read
         {themes.map((t) => (
           <label
             key={t.id}
-            className={cn("relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-xs font-semibold sm:text-[13px]", choiceStyle(t.id === current))}
+            className={cn("relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-xs font-semibold sm:text-[13px]", CHOICE, t.id === current ? "bg-primary text-primary-foreground" : "bg-sunken")}
           >
             <input type="radio" name={name} checked={t.id === current} onChange={() => setTheme(t.id)} className="sr-only" />
             <span
               data-theme={t.id}
               aria-hidden
-              className="size-3.5 shrink-0 rounded-full border border-line-strong bg-background bg-(image:--page-glow) max-[359px]:hidden"
+              className="size-3.5 shrink-0 rounded-full bg-background bg-(image:--page-glow) max-[359px]:hidden"
             />
             <span className="truncate">{t.name}</span>
           </label>

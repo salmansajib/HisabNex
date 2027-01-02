@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 
 import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { Toaster } from "@/components/ui/sonner";
+import { CATCH_INSTALL_OFFER } from "@/lib/install-script";
 import { APPLY_SAVED_THEME } from "@/lib/themes";
 import "./globals.css";
 
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         <script dangerouslySetInnerHTML={{ __html: APPLY_SAVED_THEME }} />
+        <script dangerouslySetInnerHTML={{ __html: CATCH_INSTALL_OFFER }} />
         {children}
         <Toaster position="top-center" />
         <PwaSetup />

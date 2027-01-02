@@ -142,7 +142,7 @@ export function BalanceDial({ balance, gave, got, label }: { balance: number; ga
       </div>
 
       {gave + got > 0 && (
-        <span className="absolute bottom-[3%] left-1/2 -translate-x-1/2 rounded-full border border-(--glass-line) bg-card px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap">
+        <span className="absolute bottom-[3%] left-1/2 -translate-x-1/2 rounded-full bg-popover shadow-(--card-shadow) px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap">
           <span ref={percentRef} className="tabular text-primary">{percent}</span> paid back
         </span>
       )}

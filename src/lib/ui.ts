@@ -41,12 +41,12 @@ export const fieldInput =
 
 const CHIP = `flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition active:scale-[0.96] ${FOCUS}`;
 
-/** A pill for picking or filtering. The selected one is solid. */
+/** A pill for picking or filtering, inside a card or menu. The selected one is solid. */
 export const chip = (selected = false) =>
-  selected ? `${CHIP} border border-primary bg-primary text-primary-foreground` : `${CHIP} glass text-foreground hover:bg-sunken`;
+  selected ? `${CHIP} bg-primary text-primary-foreground` : `${CHIP} bg-sunken text-foreground hover:brightness-95 dark:hover:brightness-125`;
 
-/** The dashed "New …" chip at the end of a chip row. */
-export const chipNew = `${CHIP} border border-dashed border-muted-foreground/40 text-muted-foreground hover:text-foreground`;
+/** The quieter "New …" chip at the end of a chip row. */
+export const chipNew = `${CHIP} bg-sunken text-muted-foreground hover:text-foreground`;
 
 const ROW = `flex h-16 w-full items-center gap-3 text-left transition active:scale-[0.985] hover:bg-sunken ${FOCUS}`;
 

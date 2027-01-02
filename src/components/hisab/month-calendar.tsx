@@ -106,7 +106,7 @@ export function MonthCalendar({
         {dates.map((date, i) => {
           const total = totals.get(date);
           const place = i === 0 ? { gridColumnStart: first.getDay() + 1 } : undefined;
-          const isToday = date === today && "ring-1 ring-inset ring-muted-foreground/60";
+          const isToday = date === today && "relative after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-current";
           if (total === undefined) {
             return (
               <span key={date} style={place} className={cn(CELL, "text-muted-foreground", date > today && "opacity-45", isToday)}>
@@ -133,7 +133,7 @@ export function MonthCalendar({
               style={{ ...place, background: on ? undefined : shade(total / max) }}
               className={cn(
                 CELL,
-                "transition active:scale-[0.94] hover:ring-2 hover:ring-mark/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                "transition active:scale-[0.94] hover:brightness-95 dark:hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                 on && "bg-primary text-primary-foreground",
                 isToday,
               )}

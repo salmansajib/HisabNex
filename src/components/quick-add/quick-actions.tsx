@@ -25,7 +25,7 @@ export function QuickActions({ className }: { className?: string }) {
           onClick={() => open({ kind })}
           className={cn(
             "flex min-h-[78px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-1 text-center text-[11px] leading-tight font-semibold transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-            i === 0 ? "border border-transparent bg-brand-gradient glow-brand" : "glass-card",
+            i === 0 ? "bg-brand-gradient glow-brand" : "glass-card",
           )}
         >
           <Icon className={cn("size-[22px]", tone)} strokeWidth={2} aria-hidden />
