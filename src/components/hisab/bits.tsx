@@ -114,7 +114,7 @@ export function BalanceTile({
     <Link
       href={`/ledger?filter=${kind}`}
       className={cn(
-        "tone-card flex min-w-0 flex-col gap-1 rounded-xl p-4 transition active:scale-[0.985] max-[359px]:px-2.5 hover:border-(--tone)/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        "tone-card card-link flex min-w-0 flex-col gap-1 rounded-xl p-4 transition active:scale-[0.985] max-[359px]:px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         get ? "[--tone:var(--get-mark)]" : "[--tone:var(--give-mark)]",
       )}
     >

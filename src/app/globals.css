@@ -90,8 +90,7 @@
    one: tokens made from other tokens (--ring, --mark …) are then worked out again. */
 :root,
 [data-theme],
-[data-theme="first-light"] [data-ink="dock"],
-[data-theme="silver-lining"] [data-ink="dock"] {
+:is([data-theme="silver-lining"], [data-theme="monsoon"], [data-theme="daybreak"]) [data-ink="dock"] {
   color-scheme: dark;
   --radius: 0.8125rem; /* rounded-lg 13px, rounded-xl 18px */
 
@@ -113,7 +112,7 @@
   --foreground: #f3f6f7;
   --card: #14181c;
   --card-foreground: var(--foreground);
-  --popover: var(--card);
+  --popover: color-mix(in srgb, var(--card), #fff 7%); /* menus float over cards, so they are a step lighter */
   --popover-foreground: var(--foreground);
   --surface-sunken: #21272c;
   --secondary: var(--surface-sunken);
@@ -146,6 +145,7 @@
   --mark: var(--primary); /* chart lines */
   --lit: var(--mark); /* the brightest part of a chart: the fill, the lit day, the dial */
   --dial-face: transparent; /* behind the whole balance dial */
+  --dial-light: color-mix(in oklab, var(--grad-via) 24%, transparent); /* and the light on its middle */
   --get-mark: var(--get);
   --give-mark: var(--give);
   --tint: var(--primary);
@@ -159,21 +159,25 @@
     radial-gradient(60% 34% at 50% 104%, rgb(var(--light) / 0.23), transparent 75%),
     radial-gradient(44% 40% at -6% 40%, rgb(38 52 66 / 0.34), transparent 72%);
   --glass-fill: rgb(20 24 29 / 0.8);
-  --glass-line: rgb(220 228 230 / 0.1);
-  --card-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.015) 45%, transparent 75%);
+  /* Nothing has an outline, so a fill must show where a thing ends. The sheen never fades out, or
+     the corner of a card would melt into the page. */
+  --card-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.035));
+  --lift: rgb(255 255 255 / 0.04); /* the same for rows and round buttons, which have no sheen */
+  --well: color-mix(in srgb, var(--surface-sunken), #fff 6%); /* --surface-sunken inside a card */
+  --menu-well: color-mix(in srgb, var(--popover), #fff 9%); /* and inside a menu */
+  --hover-veil: rgb(255 255 255 / 0.04); /* over a card that is a link, while pointed at */
   --net-tint: 0%;
-  --dock-fill: rgb(29 35 40 / 0.68); /* a step above the cards that pass under it */
-  --dock-rim: rgb(235 242 245 / 0.16);
-  --dock-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 12px 32px -8px rgb(0 0 0 / 0.7);
-  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --dock-fill: rgb(39 45 50 / 0.84); /* a step above the cards that pass under it */
+  --dock-shadow: 0 14px 36px -6px rgb(0 0 0 / 0.85);
+  --card-shadow: 0 0 #0000;
+  --menu-shadow: 0 16px 40px -8px rgb(0 0 0 / 0.8);
   --glow-strength: 65%; /* the light under filled accent shapes */
   --chart-glow: drop-shadow(0 0 8px color-mix(in srgb, var(--primary) 50%, transparent));
 }
 
 /* ── Golden Hour: warm black, espresso and gold, lit from below like a low sun ──
    The gold stays yellow: orange would come too close to "you owe", which leans pink here. */
-[data-theme="golden-hour"],
-[data-theme="first-light"] [data-ink="dock"] {
+[data-theme="golden-hour"] {
   --primary: #ffc53d;
   --primary-foreground: #1f1300;
   --primary-soft: #443214;
@@ -200,9 +204,7 @@
     radial-gradient(110% 42% at 50% 104%, rgb(var(--light) / 0.42), transparent 74%),
     radial-gradient(60% 28% at 100% 0%, rgb(var(--light) / 0.2), transparent 72%);
   --glass-fill: rgb(26 22 19 / 0.8);
-  --glass-line: rgb(240 226 210 / 0.1);
-  --dock-fill: rgb(44 36 29 / 0.7);
-  --dock-rim: rgb(250 238 222 / 0.17);
+  --dock-fill: rgb(50 43 37 / 0.84);
 }
 
 /* ── Blue Hour: ink navy and electric blue, lit from above across the whole width ── */
@@ -231,9 +233,7 @@
     radial-gradient(120% 44% at 50% -6%, rgb(var(--light) / 0.5), transparent 76%),
     radial-gradient(60% 28% at 0% 104%, rgb(var(--light) / 0.2), transparent 72%);
   --glass-fill: rgb(18 22 34 / 0.8);
-  --glass-line: rgb(214 224 248 / 0.1);
-  --dock-fill: rgb(28 35 54 / 0.7);
-  --dock-rim: rgb(226 234 252 / 0.17);
+  --dock-fill: rgb(38 45 65 / 0.84);
 }
 
 /* ── Starlight: true black and white, almost no light ──
@@ -266,17 +266,14 @@
 
   --page-glow: radial-gradient(60% 26% at 50% -4%, rgb(var(--light) / 0.26), transparent 76%);
   --glass-fill: rgb(17 17 18 / 0.86);
-  --glass-line: rgb(255 255 255 / 0.1);
-  --dock-fill: rgb(34 34 37 / 0.7);
-  --dock-rim: rgb(255 255 255 / 0.17);
+  --dock-fill: rgb(40 40 43 / 0.84);
   --glow-strength: 24%;
   --chart-glow: drop-shadow(0 0 7px rgb(255 255 255 / 0.22));
 }
 
 /* ── Twilight: smoked glass and lilac under one soft light, in three backgrounds ──
    Each background is one quiet color, so nothing competes with the amounts. The cards are a clear
-   dark tint with a fine rim, and the page's light shows through them. --rim colors the rim and
-   the sheen, as "r g b". */
+   dark tint, and the page's light shows through them. --rim colors their sheen, as "r g b". */
 [data-theme="moonlight"],
 [data-theme="velvet"],
 [data-theme="graphite"] {
@@ -295,16 +292,8 @@
   --foreground: #f6f5fa;
   --surface-sunken: rgb(var(--rim) / 0.09);
 
-  --glass-line: rgb(var(--rim) / 0.18);
-  --card-sheen: linear-gradient(
-    155deg,
-    rgb(var(--rim) / 0.12),
-    rgb(var(--rim) / 0.05) 46%,
-    rgb(var(--rim) / 0.03) 72%,
-    rgb(var(--rim) / 0.06) 100%
-  );
-  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 34px -22px rgb(0 0 0 / 0.8);
-  --dock-rim: rgb(var(--rim) / 0.2);
+  --card-sheen: linear-gradient(155deg, rgb(var(--rim) / 0.13), rgb(var(--rim) / 0.08));
+  --lift: rgb(var(--rim) / 0.07);
   --glow-strength: 40%;
 }
 
@@ -322,7 +311,7 @@
     radial-gradient(125% 92% at 14% -12%, #3f4a67 0%, #2b3550 40%, #1a2135 72%, transparent 100%),
     radial-gradient(95% 56% at 100% 110%, rgb(54 63 92 / 0.75), transparent 100%);
   --glass-fill: rgb(20 25 38 / 0.5);
-  --dock-fill: rgb(34 41 60 / 0.62);
+  --dock-fill: rgb(48 56 79 / 0.84);
 }
 
 /* Velvet: very dark plum, lit from the top center */
@@ -339,7 +328,7 @@
     radial-gradient(130% 88% at 50% -16%, #4a3462 0%, #34244a 40%, #21172f 72%, transparent 100%),
     radial-gradient(95% 56% at 50% 116%, rgb(66 46 88 / 0.75), transparent 100%);
   --glass-fill: rgb(28 19 39 / 0.5);
-  --dock-fill: rgb(46 34 61 / 0.62);
+  --dock-fill: rgb(61 48 80 / 0.84);
 }
 
 /* Graphite: charcoal without a color, lit from the top right */
@@ -356,14 +345,15 @@
     radial-gradient(125% 92% at 82% -14%, #4a484d 0%, #323135 40%, #201f22 72%, transparent 100%),
     radial-gradient(95% 56% at 0% 112%, rgb(62 60 66 / 0.75), transparent 100%);
   --glass-fill: rgb(25 25 28 / 0.5);
-  --dock-fill: rgb(42 42 46 / 0.62);
+  --dock-fill: rgb(56 56 61 / 0.84);
 }
 
 /* ── What the light themes share: opaque cards that cast a shadow. --shade colors it, as "r g b".
    Afterglow replaces the opaque cards with glass. ── */
 [data-theme="clear-sky"],
-[data-theme="first-light"],
 [data-theme="silver-lining"],
+[data-theme="monsoon"],
+[data-theme="daybreak"],
 [data-theme="afterglow"],
 [data-theme="porcelain"],
 [data-theme="nectar"] {
@@ -385,14 +375,18 @@
      down the page would pass over it and couldn't be read. */
   --glow-position: absolute;
   --glass-fill: var(--card);
-  --glass-line: rgb(var(--shade) / 0.09);
+  --popover: var(--card);
   --card-sheen: linear-gradient(transparent, transparent);
+  --lift: transparent;
+  --well: var(--surface-sunken);
+  --menu-well: var(--surface-sunken);
+  --hover-veil: rgb(var(--shade) / 0.04);
   --net-tint: 16%;
-  --card-edge: 0 1px 2px rgb(var(--shade) / 0.06), 0 14px 28px -16px rgb(var(--shade) / 0.34);
+  --card-shadow: 0 1px 2px rgb(var(--shade) / 0.06), 0 14px 28px -16px rgb(var(--shade) / 0.34);
   --dial-face: var(--card);
   --dock-fill: color-mix(in srgb, var(--card) 82%, transparent);
-  --dock-rim: rgb(var(--shade) / 0.12);
-  --dock-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 12px 32px -10px rgb(var(--shade) / 0.5);
+  --dock-shadow: 0 12px 32px -10px rgb(var(--shade) / 0.5);
+  --menu-shadow: 0 2px 6px rgb(var(--shade) / 0.08), 0 18px 40px -10px rgb(var(--shade) / 0.45);
   --chart-glow: drop-shadow(0 4px 6px color-mix(in srgb, var(--lit) 30%, transparent));
 }
 
@@ -433,43 +427,6 @@
   }
 }
 
-/* ── First Light: a gold sun behind the header, over warm ivory, with ink for text and the dock ──
-   Gold is only ever a fill. As text or a thin line on white it would have to go brown. */
-[data-theme="first-light"] {
-  --primary: #1c1405;
-  --primary-foreground: #ffc53d;
-  --primary-soft: #ffe6a6;
-  --grad-from: #ffb01f;
-  --grad-via: #ffc53d;
-  --grad-to: #ffd766;
-  --on-gradient: #1c1405;
-  --lit: #ffb81f;
-  --get: #0a7046;
-  --get-mark: #16935c;
-
-  --background: #fbf6ea;
-  --foreground: #1c1405;
-  --surface-sunken: #f0e7d3;
-  --muted-foreground: #584e3c;
-  --border: #e8dcc2;
-  --line-strong: #8f8268;
-  --shade: 96 62 4;
-  --scrim: rgb(28 20 5 / 0.62); /* lighter, it turns the gold to mustard */
-  --tint: #8a6a24;
-  --logo-accent: #ffffff;
-
-  --sky: 11.5rem; /* the lowest point of the sun */
-  --page-glow: radial-gradient(118% var(--sky) at 50% 0, #ffb81f 0, #ffcb48 70%, #ffd766 99%, transparent 99.5%);
-}
-@media (min-width: 64rem) {
-  [data-theme="first-light"] {
-    --sky: 14rem; /* its edge passes behind the rows on Expenses, not between them */
-  }
-}
-[data-theme="first-light"] [data-ink="dock"] {
-  --dock-fill: rgb(28 20 5 / 0.92);
-}
-
 /* ── Silver Lining: brushed silver, with the dock in Nightfall's colors ──
    The metal needs its darker shades: an even light grey would only look unfinished. */
 [data-theme="silver-lining"] {
@@ -489,13 +446,147 @@
   --line-strong: #7c8791;
   --shade: 20 28 36;
   --logo-accent: #0a8f60;
-  --net-tint: 9%; /* emerald shows more than gold or blue */
+  --net-tint: 9%; /* emerald shows more than blue */
 
   --glow-position: fixed; /* text is readable over all of it */
   --page-glow: linear-gradient(165deg, #c3cad1 0%, #eef1f3 32%, #cdd3d9 62%, #e2e6ea 100%);
 }
 [data-theme="silver-lining"] [data-ink="dock"] {
   --dock-fill: rgb(14 18 21 / 0.92);
+}
+
+/* ── Monsoon: a deep green rain sky over a pale wet page, with the dock in the same green ──
+   Nightfall in daylight: its emerald is a fill with dark labels, and "owes you" is olive. */
+[data-theme="monsoon"] {
+  --primary: #05594d;
+  --primary-foreground: #ffffff;
+  --primary-soft: #cdeee2;
+  --grad-from: #1fc79a;
+  --grad-via: #3ddcab;
+  --grad-to: #7cebc8;
+  --on-gradient: #03241d;
+  --mark: #0a7f6c;
+  --lit: #0e9a82;
+  --get: #4f6b06;
+  --get-mark: #86a313;
+
+  --background: #e4f0ec;
+  --foreground: #06201c;
+  --surface-sunken: #d9eae5;
+  --muted-foreground: #40605a;
+  --border: #cbe0da;
+  --line-strong: #6f9089;
+  --shade: 4 52 46;
+  --logo-accent: #0e9a82;
+  --net-tint: 12%;
+  --glow-strength: 60%;
+
+  --sky: 5.25rem; /* as in Clear Sky */
+  --fade: 18rem; /* and from there to the color of the page */
+  --tilt: 176deg;
+  --page-glow: linear-gradient(
+    var(--tilt),
+    #032f2b 0,
+    #064a42 var(--sky),
+    #2b8073 calc(var(--sky) + var(--fade) * 0.33),
+    #93c7bb calc(var(--sky) + var(--fade) * 0.64),
+    #e4f0ec calc(var(--sky) + var(--fade))
+  );
+}
+@media (min-width: 64rem) {
+  [data-theme="monsoon"] {
+    /* Level and short, so the headings of the list on Expenses are on the dark or on the page,
+       never on the greens between. */
+    --sky: 8rem;
+    --fade: 8.5rem;
+    --tilt: 180deg;
+  }
+}
+[data-theme="monsoon"] [data-ink="dock"] {
+  --primary: #3ddcab;
+  --primary-foreground: #03241d;
+  --grad-from: #1fc79a;
+  --grad-via: #3ddcab;
+  --grad-to: #7cebc8;
+  --on-gradient: #03241d;
+  --get: #c3dd55;
+  --get-foreground: #141b02;
+  --give: #ff95a5;
+  --give-foreground: #1f0509;
+  --foreground: #eefaf6;
+  --card: #08332e;
+  --surface-sunken: #124a42;
+  --muted-foreground: #a9cbc3;
+  --dock-fill: rgb(3 42 38 / 0.93);
+  --dock-shadow: 0 14px 34px -10px rgb(3 42 38 / 0.6);
+}
+
+/* ── Daybreak: the night sky ending in a curved horizon just before the sun, over a white page ──
+   Starlight in daylight: black and white only, so the green and red of who owes whom stand out. */
+[data-theme="daybreak"] {
+  --primary: #0c0e11;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e1e5ea;
+  --grad-from: #08090b;
+  --grad-via: #1a1d22;
+  --grad-to: #33383f;
+  --on-gradient: #ffffff;
+  --get: #08713f;
+  --get-mark: #12a160;
+  --give: #bb1838;
+  --give-mark: #e0304f;
+
+  --background: #eef1f4;
+  --foreground: #0c0e11;
+  --surface-sunken: #e3e8ed;
+  --muted-foreground: #4b545f;
+  --border: #d8dee4;
+  --line-strong: #808a96;
+  --shade: 16 22 32;
+  --logo-accent: #808a96;
+  --dial-light: #d3e3f4; /* the blue of the horizon: black would leave a grey smudge */
+  --net-tint: 0%;
+  --glow-strength: 45%;
+
+  /* The horizon is the top of a very large ellipse, whose light falls off upward. */
+  --sky: 9.5rem; /* how far down its highest point is */
+  --arc: 170%; /* how flat it is */
+  --orbit: 70rem; /* how tall, and so how far the light reaches */
+  --page-glow: radial-gradient(
+    var(--arc) var(--orbit) at 50% calc(var(--sky) + var(--orbit)),
+    #eef1f4 97%,
+    #ffffff 99.2%,
+    #dbe8f6 100%,
+    #7f9dbf 100.9%,
+    #31465f 102.6%,
+    #131a24 105.5%,
+    #07080a 110%
+  );
+}
+@media (min-width: 64rem) {
+  [data-theme="daybreak"] {
+    --sky: 13rem;
+    --arc: 240%;
+  }
+}
+[data-theme="daybreak"] [data-ink="dock"] {
+  --primary: #ffffff;
+  --primary-foreground: #0c0e11;
+  --grad-from: #dfe5ec;
+  --grad-via: #f6f8fa;
+  --grad-to: #ffffff;
+  --on-gradient: #0c0e11;
+  --get: #62dc9b;
+  --get-foreground: #04140c;
+  --give: #ff8f9f;
+  --give-foreground: #1f0509;
+  --foreground: #f5f7f9;
+  --card: #15181c;
+  --surface-sunken: #2a2e34;
+  --muted-foreground: #aab2bc;
+  --dock-fill: rgb(10 12 15 / 0.94);
+  --dock-shadow: 0 14px 34px -10px rgb(10 12 15 / 0.6);
+  --glow-strength: 24%;
 }
 
 /* ── Afterglow: frosted white glass over soft light, with ink buttons, in three backgrounds ──
@@ -523,7 +614,6 @@
 
   --glow-position: fixed; /* text is readable over all of it */
   --glass-fill: rgb(255 255 255 / 0.5);
-  --glass-line: rgb(255 255 255 / 0.8);
   --card-sheen: linear-gradient(
     155deg,
     rgb(255 255 255 / 0.5),
@@ -531,13 +621,10 @@
     transparent 70%,
     rgb(255 255 255 / 0.18) 100%
   );
-  --card-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 22px rgb(255 255 255 / 0.28),
-    0 18px 34px -22px rgb(var(--shade) / 0.5);
+  --card-shadow: 0 18px 34px -22px rgb(var(--shade) / 0.5);
   --net-tint: 0%;
   --dial-face: rgb(255 255 255 / 0.4);
   --dock-fill: rgb(255 255 255 / 0.6);
-  --dock-rim: rgb(255 255 255 / 0.9);
 }
 /* The page you are on, in the dock: violet on a lilac tile. */
 [data-theme="afterglow"] [data-ink="dock"] [aria-current="page"],
@@ -600,24 +687,23 @@
   :root,
   [data-theme] {
     --glass-fill: var(--card);
-    --glass-line: var(--border);
   }
 }
 
 /* ── Surfaces ──────────────────────────────────────────────
-   Solid fill, 1px border, no blur (only the dock has it). Filled accent shapes cast light
+   No outlines anywhere: a thing is told from what is behind it by its fill, and in light themes
+   by a soft shadow too. No blur (only the dock has it). Filled accent shapes cast light
    (`glow-brand`). Cards let the page's light through. */
 
 @utility glass {
-  background: var(--glass-fill);
-  border: 1px solid var(--glass-line);
+  background: linear-gradient(var(--lift), var(--lift)), var(--glass-fill);
 }
 
 /* Large cards. Rows, chips and buttons use plain `glass`, so long lists stay calm. */
 @utility glass-card {
   background: var(--card-sheen), var(--glass-fill);
-  border: 1px solid var(--glass-line);
-  box-shadow: var(--card-edge);
+  box-shadow: var(--card-shadow);
+  --surface-sunken: var(--well);
 }
 
 /* The net position card. Light themes have no --card-sheen, so there it gets a trace of the
@@ -626,17 +712,17 @@
   background:
     radial-gradient(85% 75% at 0% 0%, color-mix(in oklab, var(--grad-via) var(--net-tint), transparent), transparent 100%),
     var(--card-sheen), var(--glass-fill);
-  border: 1px solid var(--glass-line);
-  box-shadow: var(--card-edge);
+  box-shadow: var(--card-shadow);
+  --surface-sunken: var(--well);
 }
 
 /* The middle of the balance dial: a card lit from the right by the theme's accent. */
 @utility hero-card {
   background:
-    radial-gradient(75% 130% at 100% 0%, color-mix(in oklab, var(--grad-via) 24%, transparent), transparent 72%),
+    radial-gradient(75% 130% at 100% 0%, var(--dial-light), transparent 72%),
     var(--card-sheen), var(--glass-fill);
-  border: 1px solid var(--glass-line);
-  box-shadow: var(--card-edge);
+  box-shadow: var(--card-shadow);
+  --surface-sunken: var(--well);
 }
 
 /* A card about one side of the ledger: the same neutral card, lit from its corner by that side's
@@ -645,8 +731,7 @@
   background:
     radial-gradient(70% 150% at 100% 0%, color-mix(in oklab, var(--tone) 24%, transparent), transparent 76%),
     var(--card-sheen), var(--glass-fill);
-  border: 1px solid color-mix(in oklab, var(--tone) 10%, var(--glass-line));
-  box-shadow: var(--card-edge);
+  box-shadow: var(--card-shadow);
 
   /* White under the corner's color: green over lilac would turn grey. */
   :is([data-theme="afterglow"], [data-theme="porcelain"], [data-theme="nectar"]) & {
@@ -657,34 +742,82 @@
   }
 }
 
+/* For a card that is a link: a veil over all of it while the mouse is on it. */
+@utility card-link {
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: inset 0 0 0 100vmax var(--hover-veil), var(--card-shadow);
+    }
+  }
+}
+
+/* A group of fields inside a card or sheet. What is sunken elsewhere takes the card's color here. */
+@utility panel {
+  background: var(--well);
+  --surface-sunken: var(--card);
+}
+
+/* Menus and small popups. */
+@utility menu-surface {
+  background: var(--popover);
+  box-shadow: var(--menu-shadow);
+  --surface-sunken: var(--menu-well);
+  --accent: var(--menu-well);
+  --muted: var(--menu-well);
+}
+
 /* The light under a filled accent shape: the add button, the first quick action, the active page. */
 @utility glow-brand {
   box-shadow: 0 8px 24px -8px color-mix(in oklab, var(--grad-via) var(--glow-strength), transparent);
 }
 
-/* Page headers, and with `lg:` what is level with them on wide screens. In Clear Sky they are on
-   deep blue, so their text is white and their buttons are clear glass. Nothing in other themes. */
+/* Page headers, and with `lg:` what is level with them on wide screens. In Clear Sky, Monsoon and
+   Daybreak they are on a deep color, so their text is white and their buttons are clear glass.
+   Nothing in other themes. */
 @utility on-sky {
-  [data-theme="clear-sky"] & {
+  :is([data-theme="clear-sky"], [data-theme="monsoon"], [data-theme="daybreak"]) & {
     color: var(--foreground);
     --foreground: #ffffff;
-    --muted-foreground: #e3ecff;
-    --background: #0a1530;
     --primary: #ffffff;
-    --primary-foreground: #124fe0;
     --primary-soft: rgb(255 255 255 / 0.14);
     --surface-sunken: rgb(255 255 255 / 0.14);
-    --glass-fill: rgb(255 255 255 / 0.12);
-    --glass-line: rgb(255 255 255 / 0.3);
+    --glass-fill: rgb(255 255 255 / 0.2);
     --logo-ink: #ffffff;
+  }
+  [data-theme="clear-sky"] & {
+    --muted-foreground: #e3ecff;
+    --background: #0a1530;
+    --primary-foreground: #124fe0;
     --logo-accent: #a9c8ff;
+  }
+  [data-theme="monsoon"] & {
+    --muted-foreground: #cfeae3;
+    --background: #03241d;
+    --primary-foreground: #05594d;
+    --logo-accent: #3ddcab;
+  }
+  [data-theme="daybreak"] & {
+    --muted-foreground: #c3ccd6;
+    --background: #0c0e11;
+    --primary-foreground: #0c0e11;
+    --logo-accent: #8fb4dc;
+  }
+}
+
+/* Text on the page that may end up on the fade below those skies, where neither white nor ink can be
+   read: a pill in the page's own color. On the page itself it can't be seen. */
+@utility off-sky {
+  :is([data-theme="clear-sky"], [data-theme="monsoon"], [data-theme="daybreak"]) & {
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: 9999px;
+    background: var(--background);
   }
 }
 
 /* Always solid: dialogs and drawers. */
 @utility glass-sheet {
   background: var(--card);
-  border: 1px solid var(--border);
 }
 
 /* The pill that floats at the bottom of every screen. Smoked glass: enough tint to read
@@ -693,14 +826,12 @@
 @utility dock {
   background: var(--dock-fill);
   backdrop-filter: blur(20px) saturate(1.6);
-  border: 1px solid var(--dock-rim);
   border-radius: 9999px;
   box-shadow: var(--dock-shadow);
 
   @media (prefers-reduced-transparency: reduce) {
     background: var(--card);
     backdrop-filter: none;
-    border-color: var(--border);
   }
 }
 

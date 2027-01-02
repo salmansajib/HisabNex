@@ -1,14 +1,13 @@
 import Link from "next/link";
 
 import { ActivityTimeline } from "@/components/hisab/activity-timeline";
-import { BalanceLines } from "@/components/hisab/balance-lines";
 import { Card, EmptyState } from "@/components/hisab/bits";
 import { CategoryMeters } from "@/components/hisab/category-meters";
 import { Greeting } from "@/components/hisab/greeting";
 import { NetHero } from "@/components/hisab/net-hero";
 import { WeekChart } from "@/components/hisab/week-chart";
 import { QuickActions } from "@/components/quick-add/quick-actions";
-import { allExpenses, categoryTotals, contactsWithBalances, ledgerTotals, netHistory, recentActivity, type Snapshot } from "@/lib/data/derive";
+import { allExpenses, categoryTotals, contactsWithBalances, ledgerTotals, recentActivity, type Snapshot } from "@/lib/data/derive";
 import { formatMoney, formatMonth } from "@/lib/format";
 
 /** "2026-12-17" minus `days`, as "YYYY-MM-DD". Plain date maths in UTC, so no time zone shifts. */
@@ -30,19 +29,15 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
   );
 }
 
-/** Home: the net position, this week's spending, categories, recent activity and top balances. */
+/** Home: the net position and who is behind it, this week's spending, categories and recent activity. */
 export function HomeScreen({ snapshot: s, today, hour, name }: { snapshot: Snapshot; today: string; hour: number; name: string | null }) {
   const month = today.slice(0, 7);
   const totals = ledgerTotals(s);
   const byCategory = categoryTotals(s, month);
   const activity = recentActivity(s, 5);
-  const contacts = contactsWithBalances(s);
+  // Only what the card needs, because it is sent to the browser.
+  const people = contactsWithBalances(s).filter((c) => c.balance !== 0).map(({ id, name, balance }) => ({ id, name, balance }));
   const expenses = allExpenses(s);
-
-  const topBalances = contacts
-    .filter((c) => c.balance !== 0)
-    .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance))
-    .slice(0, 5);
 
   // Spending by category this month: the top four, then the rest. Two or more become one row,
   // which is not called "Other" because that is a real category.
@@ -81,7 +76,7 @@ export function HomeScreen({ snapshot: s, today, hour, name }: { snapshot: Snaps
 
       {/* Row 1: position, this week. On phones the quick actions sit between them. */}
       <div className="rise-list grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <NetHero receivable={totals.receivable} payable={totals.payable} history={netHistory(s, today, 14)} today={today} />
+        <NetHero receivable={totals.receivable} payable={totals.payable} people={people} />
 
         <div className="md:hidden">
           <QuickActions />
@@ -92,7 +87,7 @@ export function HomeScreen({ snapshot: s, today, hour, name }: { snapshot: Snaps
         </Card>
       </div>
 
-      {/* Row 2: categories, recent activity, top balances */}
+      {/* Row 2: categories, recent activity */}
       <div className="rise-list grid gap-4 [--from:3] md:grid-cols-2 lg:grid-cols-3">
         <Card title={`Spent in ${formatMonth(month).split(" ")[0]}`} action={<span className="tabular text-[15px] font-bold">{formatMoney(spent)}</span>}>
           {slices.length === 0 ? (
@@ -102,21 +97,13 @@ export function HomeScreen({ snapshot: s, today, hour, name }: { snapshot: Snaps
           )}
         </Card>
 
-        <Card title="Recent activity" action={<CardLink href="/ledger">See all</CardLink>}>
+        <Card title="Recent activity" action={<CardLink href="/ledger">See all</CardLink>} className="lg:col-span-2">
           {activity.length === 0 ? (
             <EmptyState>
               Nothing yet. Add your first expense or ledger entry with Add entry.
             </EmptyState>
           ) : (
             <ActivityTimeline items={activity} today={today} />
-          )}
-        </Card>
-
-        <Card title="Top balances" action={<CardLink href="/ledger">See all</CardLink>} className="md:col-span-2 lg:col-span-1">
-          {topBalances.length === 0 ? (
-            <EmptyState>Everyone is settled.</EmptyState>
-          ) : (
-            <BalanceLines items={topBalances} />
           )}
         </Card>
       </div>

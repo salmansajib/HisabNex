@@ -51,7 +51,7 @@ export function ActivityTimeline({ items, today }: { items: ActivityItem[]; toda
                 aria-hidden
                 className={cn(
                   "flex size-8 shrink-0 items-center justify-center rounded-full",
-                  i === 0 ? "bg-brand-gradient" : "border border-(--glass-line) bg-sunken text-muted-foreground",
+                  i === 0 ? "bg-brand-gradient" : "bg-sunken text-muted-foreground",
                 )}
               >
                 <Icon className="size-4" strokeWidth={2.2} />

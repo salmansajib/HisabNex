@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { allExpenses, categoryTotals, contactsWithBalances, ledgerTotals, netHistory, recentActivity, statement, type Snapshot } from "@/lib/data/derive";
+import { allExpenses, categoryTotals, contactsWithBalances, ledgerTotals, recentActivity, statement, type Snapshot } from "@/lib/data/derive";
 import type { EntryInput } from "@/lib/validations/entry";
 import { clearAll, putEntry, readCopy, readOutbox, writeCopy, type OutboxEntry } from "./db";
 import { isCopyFresh, withOutbox } from "./merge";
@@ -42,7 +42,6 @@ describe("figures", () => {
     expect(ledgerTotals(snapshot)).toEqual({ receivable: 300, receivableCount: 1, payable: 450, payableCount: 1 });
     expect(statement(snapshot, "karim").map((r) => r.runningBalance)).toEqual([300, 500]);
     expect(categoryTotals(snapshot, "2026-12")).toMatchObject([{ total: 500, share: 1 }]);
-    expect(netHistory(snapshot, "2026-12-15", 4).map((d) => d.net)).toEqual([300, 300, -150, -150]);
     // The credit purchase shows once, as its ledger entry.
     expect(recentActivity(snapshot).map((a) => (a.kind === "ledger" ? a.entry.id : a.expense.id))).toEqual(["e2", "l3", "l2", "l1"]);
   });

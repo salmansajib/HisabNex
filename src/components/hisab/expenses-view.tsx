@@ -198,11 +198,12 @@ export function ExpensesView({
                 )}
               </Card>
             )}
+            {/* On wide screens the first day is level with the header, and the next may be just below it. */}
             {days.map((d, i) => (
               <div key={d.date} className="flex flex-col gap-2">
                 <div className={cn("flex justify-between px-1 text-[13px] font-semibold text-muted-foreground", i === 0 && "lg:on-sky")}>
-                  <span>{formatDayLabel(d.date, today)}</span>
-                  <span className="tabular">{formatMoney(d.total)}</span>
+                  <span className={cn(i > 0 && "lg:off-sky")}>{formatDayLabel(d.date, today)}</span>
+                  <span className={cn("tabular", i > 0 && "lg:off-sky")}>{formatMoney(d.total)}</span>
                 </div>
                 {/* Two side by side where there is room. An odd one at the end takes the whole line. */}
                 <section className="grid grid-cols-1 gap-2 @min-[600px]:grid-cols-2">

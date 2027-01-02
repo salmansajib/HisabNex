@@ -19,7 +19,7 @@ export function ContactCard({ contact, total, today }: { contact: ContactWithBal
   return (
     <Link
       href={`/ledger/${id}`}
-      className="glass-card flex min-w-0 rounded-xl p-4 transition active:scale-[0.985] hover:border-line-strong/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="glass-card card-link flex min-w-0 rounded-xl p-4 transition active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <span className="@container flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline justify-between gap-2">

@@ -85,7 +85,7 @@ export function Passbook({ rows, gave, got, today }: { rows: StatementRow[]; gav
               const detail = [r.purchase?.category?.name, r.note].filter(Boolean).join(" · ");
               const after = formatMoney(r.runningBalance, r.runningBalance < 0 ? { sign: "minus" } : {});
               return (
-                <li key={r.id} className="col-span-full grid grid-cols-subgrid border-t border-border/60">
+                <li key={r.id} className="col-span-full grid grid-cols-subgrid">
                   <EditEntryButton
                     edit={editFromLedger(r)}
                     label={`Edit: ${ledgerEntryLabel(r)} ${formatMoney(r.amount)}, ${day}${detail && `, ${detail}`}. Balance after: ${after}`}
@@ -113,7 +113,7 @@ export function Passbook({ rows, gave, got, today }: { rows: StatementRow[]; gav
             })}
           </ul>
           {rows.length > 1 && (
-            <div className={cn(ROW, "h-12 border-t border-line-strong/60")}>
+            <div className={cn(ROW, "mt-1 h-12 rounded-lg bg-sunken")}>
               <span className="col-span-2 text-[13px] text-muted-foreground">Total of {rows.length} entries</span>
               <span className={AMOUNT}>
                 <span className="sr-only">You gave </span>
